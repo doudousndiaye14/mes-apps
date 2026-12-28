@@ -82,7 +82,7 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
 .it .d{overflow-wrap:anywhere}
 .it .c{font-size:13px;color:var(--mute)}
-.it .a{font-weight:700}
+.it .a{font-weight:700;white-space:nowrap}
 .it button{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;padding:0}
 .empty{color:var(--mute);padding:10px 0}
 .lf{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
@@ -240,7 +240,7 @@ function render(){
   renderChips();renderCats();
   const days={};for(const i of mi.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)))(days[i.date]=days[i.date]||[]).push(i);
   $('items').innerHTML=Object.keys(days).map(d=>{const dt=new Date(d+'T12:00');
-    return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${fmt(sum(outs(days[d])))}${ins(days[d]).length?` · reçu +${fmt(sum(ins(days[d])))}`:''}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num${i.cat===IN?' in':''}">${i.cat===IN?'+':''}${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Rien de noté ce mois-ci.</div>';
+    return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${[[outs(days[d]),'−'],[ins(days[d]),'+']].filter(x=>x[0].length).map(([a,s])=>s+fmt(sum(a))).join(' · ')}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num${i.cat===IN?' in':''}">${i.cat===IN?'+':'−'}${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Rien de noté ce mois-ci.</div>';
   renderLeft();renderSave()}
 function renderLeft(){
   const now=today().slice(0,7),ms=[...new Set(st.items.map(i=>i.date.slice(0,7)).concat(Object.keys(st.left)))].filter(m=>m<now).sort().reverse();
