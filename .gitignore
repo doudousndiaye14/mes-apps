@@ -1,0 +1,4 @@
+.DS_Store
+# Données privées : ne jamais publier
+cahier-appel-*.json
+depenses-*.json
