@@ -78,6 +78,9 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 .it .a{font-weight:700}
 .it button{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;padding:0}
 .empty{color:var(--mute);padding:10px 0}
+.lf{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.lf .c{font-size:13px;color:var(--mute)}
+.lf input{width:100%;height:44px;border:1px solid var(--line);background:var(--bg);padding:0 10px;text-align:right;font-weight:700;font-size:16px}
 .save{padding:22px 0}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;display:flex;gap:12px;align-items:center;font-size:15px;width:max-content;max-width:calc(100vw - 24px)}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:800;min-height:44px}
@@ -127,6 +130,12 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
   <div id="items"></div>
   <div class="acts"><button class="btn" id="copy">Copier le mois (pour Excel)</button></div>
 </section>
+<section class="list">
+  <h2>Argent restant à la fin du mois</h2>
+  <div class="cat"><b>Total des mois terminés</b><b class="num" id="leftSum">0</b></div>
+  <div id="leftList"></div>
+  <div class="note">Calcul : salaire − dépenses notées. Si le vrai montant est différent, écris-le dans la case. Vide la case pour revenir au calcul. Le total ne s'ajoute pas au « Reste à dépenser ».</div>
+</section>
 <section class="save">
   <h2>Sauvegarde</h2>
   <div id="lastSave"></div>
@@ -164,8 +173,12 @@ async function tx(mode,fn){for(let i=0;;i++){try{const d=conn||await openDb();
   return await new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
   catch(e){conn=null;if(i)throw e}}} // iOS ferme parfois la base en arrière-plan : on réessaie une fois
 
-const fresh=()=>({salary:258000,cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
+const fresh=()=>({v:2,salary:257000,salHist:{},left:{},cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
 let st=fresh(),ready=false,view=today().slice(0,7),cat='perso',draft=null,undoFn=null,tt,shownDay=today();
+// Anciennes données (avant v2) : le salaire par défaut 258 000 était faux, c'est 257 000.
+const upgrade=s=>s.v===2?s:{...s,v:2,salary:s.salary===258000?257000:s.salary,salHist:{},left:{}};
+// Salaire valable pour un mois : changer le salaire ne modifie pas les mois passés.
+const salOf=m=>{const k=Object.keys(st.salHist).filter(k=>k<=m).sort().pop();return k?st.salHist[k]:st.salary};
 const catName=k=>st.cats.find(c=>c.id===k)?.name||st.oldCats[k]||k;
 
 async function commit(next){
@@ -197,15 +210,24 @@ function renderCats(){
 function edSum(){const t=draft.cats.reduce((s,c)=>s+c.budget,0),d=draft.salary-t;$('edSum').textContent=`Total des catégories : ${fmt(t)} FCFA. `+(d<0?`C'est ${fmt(-d)} de plus que le salaire.`:`Il reste ${fmt(d)} à répartir.`)}
 function render(){
   const [y,m]=view.split('-').map(Number);$('monthLabel').textContent=MONTHS[m-1]+' '+y;
-  const mi=monthItems(),spent=sum(mi),left=st.salary-spent;
-  $('sal').textContent=fmt(st.salary);$('spent').textContent=fmt(spent);$('count').textContent=mi.length;
+  const mi=monthItems(),spent=sum(mi),sal=salOf(view),left=sal-spent;
+  $('sal').textContent=fmt(sal);$('spent').textContent=fmt(spent);$('count').textContent=mi.length;
   $('rest').innerHTML=esc(fmt(left))+'<small>FCFA</small>';$('rest').style.color=left<0?'var(--redtxt)':'';
-  $('mainBar').style.width=(st.salary?Math.min(100,spent/st.salary*100):spent?100:0)+'%';$('mainBar').className=left<0?'over':'';
+  $('mainBar').style.width=(sal?Math.min(100,spent/sal*100):spent?100:0)+'%';$('mainBar').className=left<0?'over':'';
   renderChips();renderCats();
   const days={};for(const i of mi.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)))(days[i.date]=days[i.date]||[]).push(i);
   $('items').innerHTML=Object.keys(days).map(d=>{const dt=new Date(d+'T12:00');
     return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${fmt(sum(days[d]))}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num">${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Aucune dépense notée ce mois-ci.</div>';
-  renderSave()}
+  renderLeft();renderSave()}
+function renderLeft(){
+  const now=today().slice(0,7),ms=[...new Set(st.items.map(i=>i.date.slice(0,7)).concat(Object.keys(st.left)))].filter(m=>m<now).sort().reverse();
+  const auto=m=>salOf(m)-sum(st.items.filter(i=>i.date.slice(0,7)===m)),tot=ms.reduce((s,m)=>s+(st.left[m]??auto(m)),0);
+  $('leftSum').textContent=fmt(tot)+' FCFA';$('leftSum').style.color=tot<0?'var(--redtxt)':'';
+  $('leftList').innerHTML=ms.map(m=>{const [y,n]=m.split('-'),l=MONTHS[n-1]+' '+y,v=st.left[m]??auto(m);
+    return`<div class="lf"><div><div class="d">${l}</div><div class="c">${m in st.left?'corrigé par toi · calcul : '+fmt(auto(m)):v<0?'dépassement':'calcul automatique'}</div></div><input class="num" data-left="${m}" autocomplete="off" aria-label="Argent restant en ${l}" value="${fmt(v)}"${v<0?' style="color:var(--redtxt)"':''}></div>`}).join('')||'<div class="empty">Le premier résultat apparaîtra quand le mois sera terminé.</div>'}
+$('leftList').addEventListener('change',e=>{const m=e.target.dataset.left;if(!m)return;const t=e.target.value.trim(),left={...st.left};
+  if(!t)delete left[m];else if(/\d/.test(t))left[m]=/^[-−]/.test(t)?-toInt(t):toInt(t);else return render();
+  commit({...st,left})});
 function renderSave(){
   const t=+localStorage.getItem('depenses.lastBackup')||0,days=Math.floor((Date.now()-t)/864e5);
   $('lastSave').textContent=t?'Dernière sauvegarde : '+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Aucune sauvegarde pour l\'instant.';
@@ -243,7 +265,8 @@ $('catList').onclick=async e=>{const b=e.target.closest('button');if(!b||!draft)
     const cats=draft.cats.map(c=>({...c,name:c.name.trim()}));
     if(cats.some(c=>!c.name))return toast('Donne un nom à chaque catégorie.');
     const oldCats={...st.oldCats};for(const c of st.cats)if(!cats.some(x=>x.id===c.id))oldCats[c.id]=c.name;
-    const keep=draft;draft=null;if(!await commit({...st,salary:keep.salary,cats,oldCats})){draft=keep;renderCats()}else toast('Budget enregistré')}};
+    const keep=draft,now=today().slice(0,7),salHist=keep.salary===st.salary?st.salHist:{'0000-00':st.salary,...st.salHist,[now]:keep.salary};
+    draft=null;if(!await commit({...st,salary:keep.salary,salHist,cats,oldCats})){draft=keep;renderCats()}else toast('Budget enregistré')}};
 $('copy').onclick=async()=>{
   const rows=[['Date','Description','Catégorie','Montant']].concat(monthItems().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date.split('-').reverse().join('/'),(i.desc||'').replace(/\s/g,' '),catName(i.cat),i.amount]));
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('Mois copié. Colle-le dans Excel.')}catch(x){toast('Copie impossible ici.')}};
@@ -261,14 +284,15 @@ $('importBtn').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch(e){return toast('Ce fichier n\'est pas une sauvegarde lisible.')}
   if(d?.format!=='mes-depenses-v1'||!Array.isArray(d.items)||!Array.isArray(d.cats)||!d.cats.length)return toast('Ce fichier n\'est pas une sauvegarde de Mes dépenses.');
-  const next={salary:+d.salary||0,cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
+  d=upgrade(d);const nums=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&Number.isFinite(v)));
+  const next={v:2,salary:+d.salary||0,salHist:nums(d.salHist),left:nums(d.left),cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
     items:d.items.filter(i=>i&&/^\d{4}-\d\d-\d\d$/.test(i.date)).map(i=>({id:String(i.id),date:i.date,amount:+i.amount||0,cat:String(i.cat),desc:String(i.desc||''),ts:+i.ts||0}))};
   if(st.items.length&&!confirm(`Remplacer les ${st.items.length} dépense(s) du téléphone par les ${next.items.length} dépense(s) du fichier ?`))return;
   const prev=st;draft=null;if(await commit(next))toast(next.items.length+' dépense(s) importée(s)',()=>commit(prev))};
 
 /* ---------- Démarrage ---------- */
 async function load(){
-  try{const s=await tx('readonly',s=>s.get('state'));if(s)st=s;ready=true;$('fatal').hidden=true;$('status').textContent='Enregistré automatiquement sur ce téléphone.'}
+  try{const s=await tx('readonly',s=>s.get('state'));if(s)st=upgrade(s);ready=true;$('fatal').hidden=true;$('status').textContent='Enregistré automatiquement sur ce téléphone.'}
   catch(e){ready=false;$('status').textContent='';fail('Impossible de lire tes dépenses. Ferme complètement l\'application puis rouvre-la.')}
   render()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
