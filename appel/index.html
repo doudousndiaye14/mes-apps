@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cahier d'appel</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Appel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101512" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101512);--ink:light-dark(#10150f,#f1f5f1);--mute:light-dark(#4f5a52,#a5b1a8);--line:light-dark(#cfd6d0,#36403a);--soft:light-dark(#eef2ee,#1c2420);--green:light-dark(#0a5c36,#5fd39a);--ong:light-dark(#fff,#06281a);--red:light-dark(#c01722,#ff7b80);--onr:light-dark(#fff,#3a0306);--amb:light-dark(#8a5000,#ffc261);--ona:light-dark(#fff,#3a2200)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+[hidden]{display:none!important}
+#app,.head,#banners{max-width:760px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+#app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.head{padding-top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+.head h1{font-size:22px;margin:0;flex:1}
+h2{font-size:18px;margin:24px 0 8px}h3{font-size:16px;margin:18px 0 6px}
+.mute{color:var(--mute);font-size:14px}
+.btn{min-height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:0 14px;font-weight:600}
+.btn.main{background:var(--green);color:var(--ong);border-color:var(--green)}
+.btn.bad{color:var(--red);border-color:var(--red)}
+.btn.wide{width:100%}
+.btn.big{min-height:56px;font-size:18px}
+.btn:disabled{opacity:.45}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts.two>*{flex:1 1 0}
+.ico{width:46px;height:46px;border:0;background:none;border-radius:10px;padding:0;font-size:22px}
+.ico svg{width:24px;height:24px;display:block;margin:auto}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;padding:0 8px}
+textarea{padding:10px 12px;line-height:1.4}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:10px 0}
+label.f>*{color:var(--ink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2 label.f{margin:0}
+.msg{border:2px solid var(--green);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:15px}
+.msg.warn{border-color:var(--amb)}.msg.err{border-color:var(--red)}
+.msg .btn{margin-top:8px}
+/* classes */
+.classes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px}
+.classes button{min-height:54px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:4px;font-weight:700;line-height:1.2}
+.classes small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.classes .now small{color:var(--green);font-weight:700}
+.classes button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--ong)}
+.classes button[aria-pressed=true] small{color:inherit}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;min-height:46px;border:0;background:none;font-weight:600;padding:0 4px;font-size:15px}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--green);color:var(--ong)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:0 12px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+/* compteurs */
+.count{position:sticky;top:0;z-index:3;background:var(--bg);display:grid;grid-template-columns:repeat(4,1fr);border-bottom:2px solid var(--ink);padding:calc(6px + env(safe-area-inset-top)) 0 6px;margin-top:8px}
+.count div{font-size:13px;color:var(--mute);line-height:1.25}
+.count b{display:block;font-size:24px;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums}
+.count .a b{color:var(--red)}.count .r b{color:var(--amb)}
+/* élèves */
+.st{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 44px;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.st .nm{border:0;background:none;text-align:left;min-height:48px;padding:0;display:flex;gap:8px;align-items:center;line-height:1.2}
+.st .no{width:22px;flex:none;color:var(--mute);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.st .nm>span:last-child{overflow-wrap:anywhere}
+.st .x{display:block;font-size:13px;color:var(--mute)}
+.st .w{color:var(--red);font-weight:600}
+.st .t{height:48px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-weight:700;font-size:15px;padding:0}
+.st.A .ta{background:var(--red);border-color:var(--red);color:var(--onr)}
+.st.R .tr{background:var(--amb);border-color:var(--amb);color:var(--ona)}
+.st.A,.st.R{background:var(--soft)}
+.badge{font-size:11px;font-weight:700;border:1px solid var(--mute);border-radius:5px;padding:0 4px;color:var(--mute);white-space:nowrap}
+.tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 0}
+.li{border-bottom:1px solid var(--line);padding:10px 0}
+.li .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+button.li{display:block;width:100%;text-align:left;background:var(--bg);border-width:0 0 1px;border-style:solid;border-color:var(--line);touch-action:pan-y}
+.swipe{position:relative;overflow:hidden}
+.swipe::before{content:"Supprimer";position:absolute;inset:0;background:var(--red);color:var(--onr);display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:700}
+.swipe .li{position:relative}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+.nav b{font-size:17px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+.nums div{font-size:12.5px;color:var(--mute);line-height:1.25}
+.nums b{display:block;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
+.big b{color:var(--red)}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) 84px 54px;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0;scroll-margin:120px}
+.sc input{text-align:right;font-weight:700}
+.sc input.ko{border-color:var(--red);color:var(--red)}
+.sc .t{height:46px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-weight:700;padding:0}
+.sc .t[aria-pressed=true]{background:var(--red);color:var(--onr);border-color:var(--red)}
+.sc .go{display:none;height:46px;border:0;border-radius:10px;background:var(--green);color:var(--ong);font-weight:700;padding:0}
+.sc:focus-within .go{display:block}.sc:focus-within .ab{display:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1.5px solid var(--line);display:flex;justify-content:center;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.tabs button{flex:1;max-width:140px;min-height:58px;border:0;background:none;font-size:12px;font-weight:600;color:var(--mute);padding:4px 0}
+.tabs svg{width:24px;height:24px;display:block;margin:0 auto 2px}
+.tabs button[aria-current=page]{color:var(--green);box-shadow:inset 0 3px 0 var(--green)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:760px;max-height:90dvh;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0009}
+.sh{padding:0 16px calc(20px + env(safe-area-inset-bottom))}
+.sh .bar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 0;z-index:2}
+.sh .bar h2{margin:0;flex:1}
+.slot{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 16px;display:flex;gap:12px;align-items:center;min-height:46px;width:max-content;max-width:calc(100vw - 24px)}
+.toast button{border:0;background:none;color:inherit;font-weight:800;text-decoration:underline;min-height:44px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="head"><h1 id="title">Appel</h1><button class="ico" data-a="settings" aria-label="Réglages et sauvegarde"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></header>
+<div id="banners"></div>
+<main id="app"></main>
+<nav class="tabs" id="tabs"></nav>
+<dialog id="sheet"><div class="sh" id="sheetIn"></div></dialog>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button data-a="undoToast" id="toastUndo">Annuler</button></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const SCHED={
+  "6A":[{d:2,s:"12:00",e:"14:00"},{d:5,s:"08:00",e:"10:00"}],
+  "4A":[{d:3,s:"08:00",e:"10:00"},{d:5,s:"16:00",e:"18:00",alt:"B"}],
+  "4B":[{d:2,s:"10:00",e:"12:00"},{d:4,s:"16:00",e:"18:00",alt:"A",from:"2026-11-19"}],
+  "5CCFA":[{d:4,s:"08:00",e:"10:00"},{d:5,s:"16:00",e:"18:00",alt:"A"}],
+  "2L":[{d:3,s:"13:00",e:"14:00"},{d:6,s:"08:00",e:"10:00"}],
+  "TS2":[{d:3,s:"12:00",e:"13:00"},{d:6,s:"10:00",e:"12:00"}]
+};
+const LESSONS={"6A":[["L1","Hello!"],["L2","This is my friend"],["L3","The alphabet"],["L4","How old are you?"],["L5","What's the date today?"],["L6","What's this?"],["L7","In my classroom"],["L8","What's his job?"],["L9","Where does she work?"],["L10","My body"],["L11","Touch your nose!"],["L12","What is he wearing?"],["L13","What colour is it?"],["L14","This is Awa's brother"],["L15","I have two sisters"],["L16","What time is it?"],["L17","My day"],["L18","My house"],["L19","Our animals and things at home"],["L20","Do you like rice and fish?"],["L21","How to make attaya"],["L22","Where is Senegal?"],["L23","How many? How much?"],["L24","At Ngnith market"],["L25","I'm ill"],["L26","Stay healthy"],["L27","At the shop"],["L28","Next Sunday's match"],["L29","She has got long hair"],["L30","Bigger and the biggest"],["L31","In my village"],["L32","How to use a phone"],["L33","A cat can climb"],["L34","It may rain"],["L35","Tabaski last year"],["L36","What did you do?"]],"5CCFA":[["L1","Describing people"],["L2","My house"],["L3","On the phone"],["L4","Last weekend"],["L5","When I was eight"],["L6","At the market"],["L7","A little rice, a few onions"],["L8","I like rice and fish"],["L9","Why? Because…"],["L10","Rules at school"],["L11","So do I!"],["L12","My favourite sport"],["L13","Who is taller?"],["L14","If you work hard, you will pass"],["L15","Small jobs in my village"],["L16","I like selling"],["L17","Dear pen friend"],["L18","How often?"],["L19","What happened?"],["L20","Let's go to the river!"],["L21","What should I wear?"],["L22","You live in Ngnith, don't you?"],["L23","CSS is a factory which…"],["L24","You are invited!"],["L25","What were you doing?"],["L26","I wish I were at home"]],"4A":[["L1","Revision"],["L2","Asking questions"],["L3","My best friend Ndèye"],["L4","When I was younger"],["L5","A school day in Senegal"],["L6","Because, so, although"],["L7","When I grow up, I will be…"],["L8","My dream job"],["L9","Dakar or Ngnith?"],["L10","What is the main idea?"],["L11","The bridge was built in…"],["L12","In the village you must…"],["L13","Life in Mbane"],["L14","If I were you…"],["L15","He said that…"],["L16","Listen and rebuild"],["L17","Gorée, which is…"],["L18","You wash your hands, don't you?"],["L19","Walked, played, wanted"],["L20","If I had a doctor in my village…"]],"4B":"même liste que 4A","2L":[["L1","Nice to meet you"],["L2","How often?"],["L3","A weekend in Dagana"],["L4","In my opinion…"],["L5","I don't agree!"],["L6","What are you going to do?"],["L7","Bigger, faster, the best"],["L8","It's not my cup of tea"],["L9","Grow up, look after"],["L10","How do I get to the post office?"],["L11","Dear Awa"],["L12","Shall I help you?"],["L13","You have to…"],["L14","A, an, the or nothing"],["L15","Why don't we…?"],["L16","Count me in!"],["L17","Plural and compound nouns"],["L18","Dear Mr Mayor"],["L19","Unless you stop…"],["L20","I wish… / If only…"],["L21","Who, which, whose"]],"TS2":[["L1","Review of 1ère"],["L2","Asking questions"],["L3","Question tags"],["L4","Two jobs, two worlds"],["L5","Comparing"],["L6","She said that…"],["L7","I'd rather…"],["L8","If robots could think…"],["L9","Unhappy, careless"],["L10","Applying for a job"],["L11","Pronouns and numbers in a text"],["L12","Reading a chart"],["L13","Active and passive"],["L14","In order to, so that"],["L15","It might rain"],["L16","Quantifiers"],["L17","Relative clauses"],["L18","Writing a speech"],["L19","Log in, scroll down"],["L20","-ing or to?"],["L21","I wish I had…"],["L22","However, despite"]]};
+LESSONS["4B"]=LESSONS["4A"];
+const CLASSES={"6A":"6ème A","4A":"4ème A","4B":"4ème B","5CCFA":"5ème CCFA","2L":"2nde L","TS2":"Terminale S2"};
+const DEBUT="2026-11-02"; // lundi de la première semaine A
+const PARTS=[["voc","Vocabulaire"],["txt","Texte / dialogue"],["a","Activité A"],["b","Activité B"],["c","Activité C"],["gram","Grammaire"],["cb","Copybook"],["speak","Speaking"],["write","Writing"],["hw","Devoir donné"],["fin","Leçon terminée"]];
+const MOTIFS=["Bavardage","Indiscipline","Insolence","Sans matériel","Tenue"];
+const PPOS=["Participation","Bonne réponse","Devoir fait","Bon travail"],PNEG=["Pas de participation","Devoir non fait","Travail non fait","Bavardage"];
+const FORM={dc2:"(moy. devoirs + compo) ÷ 2",d2c3:"(moy. devoirs + 2 × compo) ÷ 3",d:"Moyenne des devoirs seulement"};
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const TABS=[["appel","Appel",'<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/>'],["hist","Historique",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],["suivi","Suivi",'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'],["notes","Notes",'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],["eleves","Élèves",'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.500 3.500 5.500"/>']];
+
+/* ---------- Outils ---------- */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const at=s=>new Date(s+'T12:00');
+const plus=(s,n)=>{const d=at(s);d.setDate(d.getDate()+n);return iso(d)};
+const dayNo=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const monday=s=>dayNo(s)-(at(s).getDay()+6)%7;
+const fd=s=>{const d=at(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]};
+const fs=s=>s.slice(8)+'/'+s.slice(5,7);
+const fh=t=>t?(+t.slice(0,2))+'h'+(t.slice(3)==='00'?'':t.slice(3)):'';
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+const hrs=(a,b)=>a&&b?Math.max(0,(mins(b)-mins(a))/60):0;
+const nf=(n,d=2)=>n==null?'–':n.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0});
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const opt=(v,l,cur)=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`;
+const seg=(a,items,cur)=>`<div class="seg">${items.map(([k,l])=>`<button data-a="${a}" data-v="${esc(k)}" aria-pressed="${k===cur}">${esc(l)}</button>`).join('')}</div>`;
+
+/* ---------- Stockage sur le téléphone (IndexedDB) ---------- */
+let conn=null;
+const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('cahier-appel',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{conn=r.result;conn.onclose=()=>{conn=null};conn.onversionchange=()=>{conn.close();conn=null};ok(conn)};
+  r.onerror=()=>no(r.error)});
+async function tx(mode,fn){for(let i=0;;i++){try{const d=conn||await openDb();
+  return await new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
+  catch(e){conn=null;if(i)throw e}}} // iOS ferme parfois la base en arrière-plan : on réessaie une fois
+const empty=()=>({classes:Object.fromEntries(Object.entries(CLASSES).map(([k,name],order)=>[k,{name,order,students:[]}])),sessions:{},offs:{},evals:{},settings:{}});
+let S=empty(),ready=false,saveErr=false;
+async function write(fn){if(!ready)return;try{await tx('readwrite',fn);if(saveErr){saveErr=false;banners()}}catch(e){saveErr=true;banners()}}
+const put=k=>{const v=clone(S[k]);return write(s=>s.put(v,k))};
+const putSess=k=>{const v=S.sessions[k]&&clone(S.sessions[k]);return write(s=>v?s.put(v,'s/'+k):s.delete('s/'+k))};
+const putAll=()=>{const d=clone(S);return write(s=>{s.clear();for(const k of ['classes','offs','evals','settings'])s.put(d[k],k);for(const k in d.sessions)s.put(d.sessions[k],'s/'+k)})};
+async function load(){const out=empty();
+  await tx('readonly',s=>{s.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;const k=c.key;if(k.startsWith('s/'))out.sessions[k.slice(2)]=c.value;else if(k in out)out[k]=c.value;c.continue()}});
+  S=out;ready=true}
+
+/* ---------- Emploi du temps ---------- */
+const debut=()=>S.settings.debut||DEBUT,weekA=()=>S.settings.weekA||DEBUT;
+const sched=c=>(S.settings.sched||SCHED)[c]||[];
+const lessons=c=>(S.settings.lessons||LESSONS)[c]||[];
+const cids=()=>Object.keys(S.classes).sort((a,b)=>(S.classes[a].order??99)-(S.classes[b].order??99));
+const cname=c=>S.classes[c]?.name||c;
+const week=d=>(((monday(d)-monday(weekA()))/7)%2+2)%2?'B':'A';
+const slotsOn=(c,date)=>sched(c).filter(x=>x.d===at(date).getDay()&&(!x.alt||x.alt===week(date))&&(!x.from||date>=x.from)&&(!x.to||date<=x.to)).sort((a,b)=>a.s.localeCompare(b.s));
+const sk=t=>t.replace(':','');
+const key=(c,d,s)=>`${c}__${d}__${s}`;
+function nextSlot(c){const t=today(),n=hm();for(let i=0;i<21;i++){const date=plus(t,i);for(const x of slotsOn(c,date))if(i||x.e>n)return{date,s:x.s,now:!i&&x.s<=n,i}}return null}
+const when=n=>!n?'':n.now?'en cours':n.i===0?'à '+fh(n.s):n.i===1?'demain '+fh(n.s):DAYS[at(n.date).getDay()].slice(0,3)+'. '+fh(n.s);
+
+/* ---------- Séances ---------- */
+const U={tab:'appel',cid:'6A',date:today(),slot:'extra',dur:2,q:'',only:false,grp:'',hv:'s',hm:today().slice(0,7),hc:'',sv:'r',pm:'',sem:'S1',ev:null,nv:'e',rk:false};
+const curKey=()=>key(U.cid,U.date,U.slot),cur=()=>S.sessions[curKey()];
+const sessOf=c=>Object.keys(S.sessions).filter(k=>S.sessions[k].cid===c).sort((a,b)=>ord(a).localeCompare(ord(b)));
+const ord=k=>{const s=S.sessions[k];return s.date+(s.start||'99')};
+const inYear=s=>s.date>=debut();
+const studs=c=>S.classes[c].students;
+const who=(c,id)=>studs(c).find(s=>s.id===id);
+const full=s=>s?`${s.first} ${s.last}`.trim():'Élève inconnu';
+const hasPt=(s,id)=>(s?.points?.[id]||[]).length>0;
+const roster=(c,s)=>studs(c).filter(x=>x.active||s&&(s.marks?.[x.id]||s.renvois?.[x.id]||hasPt(s,x.id)));
+function pickSlot(c){ // créneau le plus logique pour une classe
+  const t=today(),n=hm(),l=slotsOn(c,t);
+  const x=l.find(x=>x.e>n)||l[l.length-1];
+  if(x)return{date:t,slot:sk(x.s)};
+  const y=nextSlot(c);return y?{date:y.date,slot:sk(y.s)}:{date:t,slot:'extra'}}
+function pickNow(){const l=cids().map(c=>[c,nextSlot(c)]).filter(x=>x[1]).sort((a,b)=>(b[1].now-a[1].now)||(a[1].date+a[1].s).localeCompare(b[1].date+b[1].s));
+  U.cid=l.length?l[0][0]:cids()[0];Object.assign(U,l.length?{date:l[0][1].date,slot:sk(l[0][1].s)}:pickSlot(U.cid))}
+function counts(c,s){ // effectif et présents, F et G
+  const o={F:0,M:0,pF:0,pM:0,A:0,R:0};
+  if(s&&s.date<today()&&s.total!=null){ // ancienne séance : on garde l'effectif de ce jour-là
+    o.pF=s.presentF;o.pM=s.presentM;o.F=o.pF;o.M=o.pM;o.A=s.absent;o.R=s.late;
+    for(const id in s.marks)if(s.marks[id]==='A'){const x=who(c,id);o[x?.sex==='F'?'F':'M']++}
+    return o}
+  for(const x of roster(c,s)){const g=x.sex==='F'?'F':'M',m=s?.marks?.[x.id];o[g]++;if(m==='A')o.A++;else{o['p'+g]++;if(m==='R')o.R++}}
+  return o}
+function recount(s){const o=counts(s.cid,{...s,total:null});Object.assign(s,{total:o.F+o.M,presentF:o.pF,presentM:o.pM,absent:o.A,late:o.R})}
+function ensure(){const k=curKey();let s=S.sessions[k];
+  if(!s){const x=slotsOn(U.cid,U.date).find(x=>sk(x.s)===U.slot);
+    s=S.sessions[k]={cid:U.cid,date:U.date,slot:U.slot,start:x?.s||'',end:x?.e||'',dur:U.slot==='extra'?U.dur:0,marks:{},renvois:{},points:{},note:'',lesson:'',lessonTitle:'',parts:[],validated:false,log:[]};recount(s)}
+  for(const f of ['marks','renvois','points'])s[f]=s[f]||{};s.log=s.log||[];s.parts=s.parts||[];return s}
+function saveSess(s){if(s.date>=today()||s.total==null)recount(s);s.updated=new Date().toISOString();return putSess(key(s.cid,s.date,s.slot))}
+function applyMark(s,id,to){const old=s.marks[id]||'';if(to)s.marks[id]=to;else delete s.marks[id];
+  const p=who(s.cid,id)?.sex==='F'?'presentF':'presentM';
+  s.absent+=(to==='A')-(old==='A');s.late+=(to==='R')-(old==='R');s[p]+=(old==='A')-(to==='A')}
+function change(k,id,to){const s=ensure();let from;
+  if(k==='mark'){from=s.marks[id]||'';if(from===to)to='';applyMark(s,id,to)}
+  else if(k==='renvoi'){from=s.renvois[id]||'';setR(s,id,to)}
+  else{from=clone(s.points[id]||[]);setP(s,id,to)}
+  const e={from,sid:id,t:new Date().toISOString(),to:clone(to)};if(k!=='mark')e.k=k;s.log.push(e);return saveSess(s)}
+const setR=(s,id,v)=>{if(v)s.renvois[id]=v;else delete s.renvois[id]};
+const setP=(s,id,v)=>{if(v.length)s.points[id]=v;else delete s.points[id]};
+const lastLog=s=>(s?.log||[]).filter(e=>!e.undone).pop();
+function undoLast(){const s=cur(),e=lastLog(s);if(!e)return;ensure();
+  if(e.k==='renvoi')setR(s,e.sid,e.from);else if(e.k==='points')setP(s,e.sid,clone(e.from));else applyMark(s,e.sid,e.from);
+  e.undone=true;saveSess(s);render();toast('Annulé : '+full(who(s.cid,e.sid)))}
+const MK={A:'absent',R:'retard','':'présent'};
+const ptxt=l=>l.length?l.map(p=>(p.v>0?'+':'')+p.v+' '+p.m).join(', '):'aucun point';
+const logTxt=e=>e.k==='renvoi'?(e.to?'renvoi : '+e.to:'renvoi retiré'):e.k==='points'?ptxt(e.to):MK[e.to];
+function absences(c){const o={};for(const k of sessOf(c)){const s=S.sessions[k];if(!inYear(s))continue;for(const id in s.marks){const m=s.marks[id];(o[id]=o[id]||{A:[],R:[]})[m]?.push(s.date)}}return o}
+function lessonState(c){const o={};for(const k of sessOf(c)){const s=S.sessions[k];if(inYear(s)&&s.lesson)o[s.lesson]=(s.parts||[]).includes('fin')||o[s.lesson]==='fin'?'fin':'com'}return o}
+function suggest(c){const L=lessons(c);if(!L.length)return null;const me=U.date+(cur()?.start||'99');
+  const p=sessOf(c).map(k=>S.sessions[k]).filter(s=>inYear(s)&&s.lesson&&s!==cur()&&s.date+(s.start||'99')<=me).pop();
+  if(!p)return L[0];const i=L.findIndex(l=>l[0]===p.lesson);if(i<0)return null;
+  return lessonState(c)[p.lesson]==='fin'?L.slice(i+1).find(l=>lessonState(c)[l[0]]!=='fin')||null:L[i]}
+
+/* ---------- Affichage général ---------- */
+function toast(m,undo){$('toastMsg').textContent=m;toast.f=undo;$('toastUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').hidden=true},6000);
+  ($('sheet').open?$('sheet'):document.body).append($('toast'))}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hasStud=()=>cids().some(c=>studs(c).length);
+function banners(){let h='';
+  if(saveErr)h+='<div class="msg err" role="alert"><b>Le dernier changement n\'est pas enregistré.</b> Exporte une sauvegarde, puis ferme et rouvre l\'application.<br><button class="btn main" data-a="export">Exporter une sauvegarde</button></div>';
+  if(isIOS&&!navigator.standalone)h+='<div class="msg"><b>Installe d\'abord l\'application.</b> Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ». Ouvre-la ensuite depuis sa nouvelle icône et importe tes données là-bas, pas ici.</div>';
+  const t=+localStorage.getItem('appel.lastBackup')||0,n=Math.floor((Date.now()-t)/864e5);
+  if(ready&&hasStud()&&(!t||n>7))h+=`<div class="msg warn">${t?`Ta dernière sauvegarde date de ${n} jours.`:'Tu n\'as pas encore fait de sauvegarde.'}<br><button class="btn" data-a="export">Exporter une sauvegarde</button></div>`;
+  $('banners').innerHTML=h}
+function render(){
+  if(!S.classes[U.cid])U.cid=cids()[0];
+  $('title').textContent=TABS.find(t=>t[0]===U.tab)[1];
+  $('tabs').innerHTML=TABS.map(([k,l,p])=>`<button data-a="tab" data-v="${k}"${k===U.tab?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
+  if(!hasStud()&&U.tab!=='eleves'){$('app').innerHTML=`<h2>Bienvenue</h2><p>Pour commencer, importe ton fichier <b>cahier-appel-donnees.json</b> : tes classes, tes élèves et tes appels déjà faits.</p><button class="btn main wide big" data-a="import">Importer</button><p class="mute">Tu peux aussi commencer sans fichier et ajouter les élèves à la main.</p><button class="btn wide" data-a="tab" data-v="eleves">Ajouter des élèves</button>`;return}
+  $('app').innerHTML=({appel:vAppel,hist:vHist,suivi:vSuivi,notes:vNotes,eleves:vEleves})[U.tab]()}
+const classRow=(times)=>`<div class="classes">${cids().map(c=>{const n=times&&nextSlot(c);return`<button data-a="cls" data-v="${esc(c)}" class="${n?.now?'now':''}" aria-pressed="${c===U.cid}">${esc(cname(c))}${times?`<small>${when(n)||'pas de cours'}</small>`:''}</button>`}).join('')}</div>`;
+
+/* ---------- Onglet Appel ---------- */
+function countBox(){const o=counts(U.cid,cur());return`<div>Effectif<b>${o.F+o.M}</b>F ${o.F} · G ${o.M}</div><div>Présents<b>${o.pF+o.pM}</b>F ${o.pF} · G ${o.pM}</div><div class="a">Absents<b>${o.A}</b></div><div class="r">Retards<b>${o.R}</b></div>`}
+let absC={};
+function row(x,i){const s=cur(),m=s?.marks?.[x.id]||'',ab=absC[x.id]?.A.length||0,p=s?.points?.[x.id]||[],r=s?.renvois?.[x.id];
+  const ex=[ab>=3?`<span class="w">⚠ ${ab} absences</span>`:'',r?`<span class="w">Renvoi : ${esc(r)}</span>`:'',p.length?`Points : ${p.reduce((a,b)=>a+ +b.v,0)>0?'+':''}${p.reduce((a,b)=>a+ +b.v,0)}`:'',x.active?'':'retiré(e) de la liste'].filter(Boolean).join(' · ');
+  return`<div class="st ${m}" data-id="${esc(x.id)}" data-i="${i}"><button class="nm" data-a="mark" data-v="A" aria-label="${esc(full(x))}, ${MK[m]}"><span class="no">${i}</span><span>${esc(x.first)} <b>${esc(x.last)}</b> ${x.grp?`<span class="badge">${esc(x.grp)}</span>`:''}${ex?`<span class="x">${ex}</span>`:''}</span></button><button class="t ta" data-a="mark" data-v="A" aria-pressed="${m==='A'}">Abs</button><button class="t tr" data-a="mark" data-v="R" aria-pressed="${m==='R'}">Ret</button><button class="ico" data-a="more" aria-label="Renvoi et points de ${esc(full(x))}">⋯</button></div>`}
+function studList(){const s=cur(),q=fold(U.q.trim());absC=absences(U.cid);
+  return roster(U.cid,s).map((x,i)=>[x,i+1]).filter(([x])=>(!q||fold(full(x)+' '+x.last+' '+x.first).includes(q))&&(!U.grp||x.grp===U.grp)&&(!U.only||s&&(s.marks?.[x.id]||s.renvois?.[x.id]||hasPt(s,x.id)))).map(([x,i])=>row(x,i)).join('')||'<p class="mute">Aucun élève à afficher.</p>'}
+function slotOpts(){const l=slotsOn(U.cid,U.date).map(x=>[sk(x.s),`${fh(x.s)} – ${fh(x.e)}`]);
+  for(const k of sessOf(U.cid)){const s=S.sessions[k];if(s.date===U.date&&s.slot!=='extra'&&!l.some(x=>x[0]===s.slot))l.push([s.slot,`${fh(s.start)} – ${fh(s.end)}`])}
+  return l.concat([['extra','Autre séance (rattrapage)']])}
+function vAppel(){const s=cur(),L=lessons(U.cid),ls=lessonState(U.cid),g=[...new Set(studs(U.cid).filter(x=>x.active&&x.grp).map(x=>x.grp))].sort();
+  const so=slotOpts();if(!so.some(x=>x[0]===U.slot))U.slot=so[0][0];
+  const sg=!s?.lesson&&suggest(U.cid),dv=s?s.dur||'':U.dur,ll=lastLog(s);
+  return classRow(true)+`<div class="g2"><label class="f">Date<input type="date" id="date" data-c="date" value="${U.date}"></label><label class="f">Séance<select data-c="slot">${so.map(([k,l])=>opt(k,l,U.slot)).join('')}</select></label></div>
+  <p class="mute">${esc(fd(U.date))} · semaine ${week(U.date)}${U.date>today()?' · <b>séance à venir</b>':''}</p>
+  ${U.slot==='extra'?`<label class="f">Durée de la séance<select data-c="dur">${dv?'':opt('','À préciser','')}${[.5,1,1.5,2,2.5,3,4].map(h=>opt(h,nf(h)+' h',dv)).join('')}</select></label>`:''}
+  <div class="tools"><input type="search" id="q" data-i="q" placeholder="Chercher un élève" aria-label="Chercher un élève" autocomplete="off" value="${esc(U.q)}"><button class="btn${U.only?' main':''}" data-a="only" aria-pressed="${U.only}">Marqués</button></div>
+  ${g.length>1?seg('grp',[['','Tous'],...g.map(x=>[x,x])],U.grp):''}
+  <div class="count" id="count">${countBox()}</div>
+  <div id="list">${studList()}</div>
+  <div class="acts two"><button class="btn" data-a="undoLast" ${ll?'':'disabled'}>Annuler le dernier changement</button><button class="btn" data-a="log">Journal</button></div>
+  <h2>Cahier de textes</h2>
+  ${sg?`<button class="btn wide" data-a="sugg" data-v="${esc(sg[0])}">Proposée : ${esc(sg[0]+' '+sg[1])}</button>`:''}
+  <label class="f">Leçon<select data-c="lesson">${opt('','Aucune leçon choisie',s?.lesson||'')}${s?.lesson&&!L.some(l=>l[0]===s.lesson)?opt(s.lesson,s.lessonTitle,s.lesson):''}${L.map(([k,t])=>opt(k,`${ls[k]==='fin'?'✓ ':''}${k} ${t}${ls[k]==='com'?' (commencée)':''}`,s?.lesson||'')).join('')}</select></label>
+  <div class="chips" role="group" aria-label="Parties faites">${PARTS.map(([k,l])=>`<button data-a="part" data-v="${k}" aria-pressed="${!!s?.parts?.includes(k)}">${s?.parts?.includes(k)?'✓ ':''}${l}</button>`).join('')}</div>
+  <label class="f">Note de la séance<textarea rows="3" data-i="note" id="note">${esc(s?.note||'')}</textarea></label>
+  <button class="btn wide big ${s?.validated?'':'main'}" data-a="valid">${s?.validated?'✓ Appel validé':'Valider l\'appel'}</button>
+  <p class="mute" id="saved">${savedTxt()}</p>${s?'<button class="btn bad" data-a="delCur">Supprimer cette séance</button>':''}`}
+const savedTxt=()=>{const s=cur();return s?'Enregistré automatiquement'+(s.updated?' · '+new Date(s.updated).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''):'Rien n\'est encore enregistré pour cette séance.'};
+function patch(id){const el=[...document.querySelectorAll('.st')].find(e=>e.dataset.id===id);absC=absences(U.cid);
+  if(el&&!U.only)el.outerHTML=row(who(U.cid,id),el.dataset.i);else $('list').innerHTML=studList();
+  $('count').innerHTML=countBox();$('saved').textContent=savedTxt();document.querySelector('[data-a=undoLast]').disabled=!lastLog(cur())}
+
+/* fiche ⋯ */
+let F={};
+function sheet(title,html){$('sheetIn').innerHTML=`<div class="bar"><h2>${esc(title)}</h2><button class="btn" data-a="close">Fermer</button></div>${html}`;if(!$('sheet').open)$('sheet').showModal()}
+function vMore(){const x=who(U.cid,F.id),s=cur(),r=s?.renvois?.[F.id],p=s?.points?.[F.id]||[];
+  sheet(full(x),`<h3>Points</h3>${seg('pv',[['2','+2'],['1','+1'],['-1','−1'],['-2','−2']],F.v)}<div class="chips">${(+F.v>0?PPOS:PNEG).map(m=>`<button data-a="pt" data-v="${m}">${m}</button>`).join('')}</div><div class="tools"><input id="ptm" placeholder="Autre motif" aria-label="Autre motif de points" maxlength="80"><button class="btn" data-a="pt">Ajouter</button></div>
+  ${p.map((q,i)=>`<div class="li"><div class="top"><span><b class="${q.v>0?'pos':'neg'}">${q.v>0?'+':''}${esc(q.v)}</b> ${esc(q.m)}</span><button class="btn" data-a="ptdel" data-v="${i}">Retirer</button></div></div>`).join('')}
+  <h3>Renvoi</h3>${r?`<div class="li"><div class="top"><b class="neg">Renvoyé(e) : ${esc(r)}</b><button class="btn" data-a="rv" data-v="">Retirer</button></div></div>`:''}<div class="chips">${MOTIFS.map(m=>`<button data-a="rv" data-v="${m}" aria-pressed="${r===m}">${m}</button>`).join('')}</div><div class="tools"><input id="rvm" placeholder="Autre motif" aria-label="Autre motif de renvoi" maxlength="80"><button class="btn" data-a="rvfree">Renvoyer</button></div>`)}
+
+/* ---------- Onglet Historique ---------- */
+const partL=k=>PARTS.find(p=>p[0]===k)?.[1]||k;
+function vHist(){let h=seg('hv',[['s','Séances'],['a','Absences']],U.hv);
+  if(U.hv==='a'){const a=absences(U.cid);
+    const l=studs(U.cid).filter(x=>a[x.id]).sort((x,y)=>a[y.id].A.length-a[x.id].A.length||a[y.id].R.length-a[x.id].R.length);
+    return h+classRow()+(l.map(x=>{const o=a[x.id];return`<div class="li"><div class="top"><span>${esc(x.first)} <b>${esc(x.last)}</b>${x.active?'':' <span class="mute">(retiré)</span>'}</span><span class="${o.A.length>2?'neg':''}">${o.A.length} abs. · ${o.R.length} ret.</span></div>${o.A.length?`<div class="mute">Absences : ${o.A.map(fs).join(', ')}</div>`:''}${o.R.length?`<div class="mute">Retards : ${o.R.map(fs).join(', ')}</div>`:''}</div>`}).join('')||'<p class="mute">Aucune absence dans cette classe.</p>')}
+  const [y,m]=U.hm.split('-');
+  const l=Object.keys(S.sessions).filter(k=>S.sessions[k].date.startsWith(U.hm)&&(!U.hc||S.sessions[k].cid===U.hc)).sort((a,b)=>ord(b).localeCompare(ord(a)));
+  return h+`<div class="nav"><button class="ico" data-a="hm" data-v="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[m-1]} ${y}</b><button class="ico" data-a="hm" data-v="1" aria-label="Mois suivant">›</button></div>
+  <select data-c="hc" aria-label="Classe">${opt('','Toutes les classes',U.hc)}${cids().map(c=>opt(c,cname(c),U.hc)).join('')}</select>
+  <p class="mute">${l.length} séance(s). Touche pour rouvrir, glisse vers la gauche pour supprimer.</p>`+l.map(k=>{const s=S.sessions[k],r=Object.keys(s.renvois||{}).length;
+    return`<div class="swipe"><button class="li" data-a="open" data-v="${esc(k)}"><span class="top"><b>${esc(cname(s.cid))}</b><span>${esc(fd(s.date))}</span></span><span class="mute">${s.slot==='extra'?'Rattrapage'+(s.dur?' · '+nf(s.dur)+' h':''):fh(s.start)+' – '+fh(s.end)} · ${+s.absent||0} abs. · ${+s.late||0} ret.${r?` · ${r} renvoi(s)`:''}${s.validated?' · ✓ validé':''}</span>${s.lesson?`<br><b>${esc(s.lessonTitle||s.lesson)}</b>`:''}${s.parts?.length?`<br><span class="mute">${s.parts.map(partL).map(esc).join(', ')}</span>`:''}${s.note?`<br><span style="white-space:pre-line">${esc(s.note.trim())}</span>`:''}</button></div>`}).join('')}
+function delSess(k){const s=S.sessions[k];if(!s)return;delete S.sessions[k];putSess(k);render();toast('Séance supprimée',()=>{S.sessions[k]=s;putSess(k);render()})}
+
+/* ---------- Onglet Suivi ---------- */
+function ratt(c){const t=today(),n=hm(),r={prev:0,done:0,miss:0,ext:0,missed:[],told:[]},corr=S.settings.rattrapage?.[c],seen=new Set();let mAfter=0,eAfter=0;
+  for(let d=debut();d<=t;d=plus(d,1))for(const x of slotsOn(c,d)){
+    const k=key(c,d,sk(x.s)),h=hrs(x.s,x.e),o=S.offs[k];seen.add(k);
+    if(d===t&&x.e>n&&!S.sessions[k])continue;
+    if(o==='off'&&!S.sessions[k]){r.told.push([k,d,x,'Pas de cours']);continue}
+    r.prev+=h;
+    if(S.sessions[k])r.done+=h;else if(o==='fait'){r.done+=h;r.told.push([k,d,x,'Cours fait'])}
+    else{r.miss+=h;r.missed.push([k,d,x]);if(corr&&d>corr.asof)mAfter+=h}}
+  for(const k of sessOf(c)){const s=S.sessions[k];if(!inYear(s)||s.date>t||seen.has(k))continue;
+    if(s.slot==='extra'){r.ext+=+s.dur||0;if(corr&&s.date>corr.asof)eAfter+=+s.dur||0}else{const h=hrs(s.start,s.end);r.prev+=h;r.done+=h}}
+  r.due=Math.max(0,corr?+corr.hours+mAfter-eAfter:r.miss-r.ext);r.corr=corr;return r}
+function vSuivi(){let h=seg('sv',[['r','Heures'],['v','Renvois'],['p','Points']],U.sv);const c=U.cid;
+  if(U.sv==='r'){const r=ratt(c),H=x=>nf(x)+' h';
+    return h+classRow()+`<h2>À rattraper : <span class="${r.due?'neg':'pos'}">${H(r.due)}</span></h2><div class="nums"><div><b>${H(r.prev)}</b>prévues</div><div><b>${H(r.done)}</b>faites</div><div><b>${H(r.miss)}</b>manquées</div><div><b>${H(r.ext)}</b>rattrapées</div></div>
+    ${r.corr?`<p class="mute">Compte corrigé à la main : ${H(+r.corr.hours)} à rattraper au ${esc(fd(r.corr.asof))}. Seules les séances après cette date changent ce total.</p>`:`<p class="mute">Depuis le ${esc(fd(debut()))}.</p>`}
+    <div class="acts"><button class="btn" data-a="corr">Corriger le total</button></div>
+    <h2>Séances manquées</h2><p class="mute">« Pas de cours » (férié, vacances) : l'heure n'est pas à rattraper.</p>
+    ${r.missed.reverse().map(([k,d,x])=>`<div class="li"><b>${esc(fd(d))}</b> · ${fh(x.s)} – ${fh(x.e)}<div class="acts two"><button class="btn" data-a="off" data-k="${esc(k)}" data-v="fait">Cours fait (sans appel)</button><button class="btn" data-a="off" data-k="${esc(k)}" data-v="off">Pas de cours</button></div></div>`).join('')||'<p>Aucune séance manquée.</p>'}
+    ${r.told.length?`<h2>Déjà précisées</h2>${r.told.reverse().map(([k,d,x,l])=>`<div class="li"><div class="top"><span>${esc(fd(d))} · ${fh(x.s)}<br><span class="mute">${l}</span></span><button class="btn" data-a="off" data-k="${esc(k)}" data-v="">Annuler</button></div></div>`).join('')}`:''}`}
+  const ss=sessOf(c).map(k=>S.sessions[k]).filter(inYear);
+  if(U.sv==='v'){const l=ss.flatMap(s=>Object.entries(s.renvois||{}).map(([id,m])=>[s,id,m])).reverse();
+    return h+classRow()+(l.map(([s,id,m])=>`<div class="li"><div class="top"><b>${esc(full(who(c,id)))}</b><span class="mute">${esc(fd(s.date))}</span></div>${esc(m)}</div>`).join('')||'<p class="mute">Aucun renvoi dans cette classe.</p>')}
+  const ms=[...new Set(ss.map(s=>s.date.slice(0,7)))];if(U.pm&&!ms.includes(U.pm))U.pm='';
+  const o={};for(const s of ss)if(!U.pm||s.date.startsWith(U.pm))for(const id in s.points||{})for(const p of s.points[id])(o[id]=o[id]||[]).push([s.date,p]);
+  const tot=l=>l.reduce((a,b)=>a+ +b[1].v,0);
+  return h+classRow()+`<select data-c="pm" aria-label="Période">${opt('','Toute l\'année',U.pm)}${ms.map(m=>opt(m,MONTHS[m.slice(5)-1]+' '+m.slice(0,4),U.pm)).join('')}</select>`+(Object.keys(o).sort((a,b)=>tot(o[b])-tot(o[a])).map(id=>`<div class="li"><div class="top"><b>${esc(full(who(c,id)))}</b><span class="${tot(o[id])<0?'neg':'pos'}">${tot(o[id])>0?'+':''}${tot(o[id])}</span></div><div class="mute">${o[id].map(([d,p])=>`${fs(d)} : ${p.v>0?'+':''}${esc(p.v)} ${esc(p.m)}`).join('<br>')}</div></div>`).join('')||'<p class="mute">Aucun point donné sur cette période.</p>')}
+
+/* ---------- Onglet Notes ---------- */
+const evs=(c,sem)=>Object.values(S.evals).filter(e=>e.cid===c&&e.sem===sem).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+const isN=v=>typeof v==='number';
+const evStud=e=>studs(e.cid).filter(x=>x.active||e.scores[x.id]!=null);
+const mean=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:null;
+function stats(e){const v=evStud(e).map(x=>e.scores[x.id]).filter(isN);return`<div><b>${v.length}</b>notés</div><div><b>${nf(mean(v))}</b>moyenne</div><div><b>${v.filter(x=>x>=e.max/2).length}</b>≥ ${nf(e.max/2)}</div><div><b>${v.length?nf(Math.max(...v))+' / '+nf(Math.min(...v)):'–'}</b>max / min</div>`}
+const showScore=v=>isN(v)?String(v).replace('.',','):'';
+function vNotes(){const c=U.cid,e=U.ev&&S.evals[U.ev];
+  if(e)return`<div class="acts"><button class="btn" data-a="evback">‹ Retour</button><button class="btn" data-a="evedit">Modifier</button><button class="btn bad" data-a="evdel">Supprimer</button></div><h2>${esc(e.title)}</h2><p class="mute">${esc(cname(e.cid))} · ${e.type==='compo'?'Composition':'Devoir'} · ${e.sem} · ${esc(fd(e.date))} · sur ${nf(e.max)}</p><div class="nums" id="stats">${stats(e)}</div>
+  ${evStud(e).map((x,i)=>{const v=e.scores[x.id];return`<div class="sc" data-id="${esc(x.id)}"><span>${i+1}. ${esc(x.first)} <b>${esc(x.last)}</b></span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-i="score" aria-label="Note de ${esc(full(x))}" placeholder="${v==='abs'?'Abs':''}" value="${showScore(v)}"><button class="t ab" data-a="evabs" aria-pressed="${v==='abs'}">Abs</button><button class="go" data-a="evnext" aria-label="Élève suivant">OK ↓</button></div>`}).join('')}`;
+  U.ev=null;
+  const h=classRow()+seg('sem',[['S1','Semestre 1'],['S2','Semestre 2']],U.sem)+seg('nv',[['e','Devoirs et compos'],['r','Récap']],U.nv);
+  if(U.nv==='e')return h+`<button class="btn main wide" data-a="evnew">+ Nouveau devoir ou composition</button>${evs(c,U.sem).map(e=>`<button class="li" data-a="evopen" data-v="${esc(e.id)}"><span class="top"><b>${esc(e.title)}</b><span class="mute">${fs(e.date)}</span></span><span class="mute">${e.type==='compo'?'Composition':'Devoir'} sur ${nf(e.max)} · ${evStud(e).filter(x=>isN(e.scores[x.id])).length} notés · moyenne ${nf(mean(evStud(e).map(x=>e.scores[x.id]).filter(isN)))}</span></button>`).join('')||'<p class="mute">Aucune note pour ce semestre.</p>'}`;
+  const R=recap(c,U.sem),rows=U.rk?R.rows.slice().sort((a,b)=>(a.rank||1e3)-(b.rank||1e3)):R.rows;
+  return h+`<label class="f">Formule<select data-c="form">${Object.entries(FORM).map(([k,l])=>opt(k,l,R.f)).join('')}</select></label><div class="acts"><button class="btn" data-a="rcopy">Copier</button><button class="btn" data-a="rcsv">Exporter (CSV)</button><button class="btn" data-a="rk" aria-pressed="${U.rk}">${U.rk?'Trier par nom':'Trier par rang'}</button></div>
+  <p class="mute">Moyennes sur 20. Les absences ne comptent pas comme zéro.${rows.some(r=>r.part)?' * = calcul provisoire : il manque les devoirs ou la composition.':''}${R.avg==null?'':` Moyenne de la classe : <b>${nf(R.avg)}</b>.`}</p>
+  <table><thead><tr><th>Élève</th><th>Dev.</th><th>Compo</th><th>Moy.</th><th>Rang</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.x.first)} <b>${esc(r.x.last)}</b></td><td>${nf(r.d)}</td><td>${nf(r.c)}</td><td><b>${nf(r.m)}${r.part?'*':''}</b></td><td>${r.rank||'–'}</td></tr>`).join('')}</tbody></table>`}
+function recap(c,sem){const f=S.settings.formule||'dc2',E=evs(c,sem);
+  const rows=studs(c).filter(x=>x.active).map(x=>{const g=t=>mean(E.filter(e=>e.type===t&&isN(e.scores[x.id])).map(e=>e.scores[x.id]*20/e.max));
+    const d=g('devoir'),k=g('compo');let m=d,part=false;
+    if(f!=='d'){if(d!=null&&k!=null)m=f==='dc2'?(d+k)/2:(d+2*k)/3;else{m=d??k;part=m!=null}}
+    return{x,d,c:k,m:m==null?null:Math.round(m*100+1e-6)/100,part}});
+  for(const r of rows)r.rank=r.m==null?null:1+rows.filter(o=>o.m!=null&&o.m>r.m).length;
+  return{rows,f,E,avg:mean(rows.filter(r=>r.m!=null).map(r=>r.m))}}
+function recapRows(){const R=recap(U.cid,U.sem),n=v=>v==null?'':isN(v)?String(Math.round(v*100)/100).replace('.',','):v==='abs'?'Abs':v;
+  return[['N°','Prénom','Nom','Sexe',...R.E.map(e=>`${e.title} (/${n(e.max)})`),'Moy. devoirs','Compo','Moyenne','Rang'],...R.rows.map((r,i)=>[i+1,r.x.first,r.x.last,r.x.sex==='F'?'F':'G',...R.E.map(e=>n(e.scores[r.x.id])),n(r.d),n(r.c),n(r.m),r.rank||''])]}
+function vEv(){const e=F.ev;sheet(F.isNew?'Nouvelle évaluation':'Modifier',`<label class="f">Type<select id="eT">${opt('devoir','Devoir',e.type)}${opt('compo','Composition',e.type)}</select></label><label class="f">Titre<input id="eN" maxlength="60" value="${esc(e.title)}" placeholder="Ex. Devoir 1"></label><div class="g2"><label class="f">Date<input type="date" id="eD" value="${e.date}"></label><label class="f">Noté sur<input id="eM" inputmode="decimal" value="${showScore(e.max)}"></label></div><label class="f">Semestre<select id="eS">${opt('S1','Semestre 1',e.sem)}${opt('S2','Semestre 2',e.sem)}</select></label><button class="btn main wide big" data-a="evsave">Enregistrer</button>`)}
+const num=t=>{t=String(t).trim().replace(',','.');return/^\d+(\.\d*)?$|^\.\d+$/.test(t)?parseFloat(t):NaN};
+function setScore(inp){const e=S.evals[U.ev],id=inp.closest('.sc').dataset.id,t=inp.value.trim(),v=num(t),ko=t!==''&&!(v>=0&&v<=e.max);
+  inp.classList.toggle('ko',ko);inp.setAttribute('aria-invalid',ko);if(ko)return false;
+  if(t===''){if(e.scores[id]!=='abs')delete e.scores[id]}else{e.scores[id]=v;const b=inp.parentNode.querySelector('.ab');b.setAttribute('aria-pressed',false);inp.placeholder=''}
+  $('stats').innerHTML=stats(e);put('evals');return true}
+function nextScore(sc){const i=sc.querySelector('input');if(i.classList.contains('ko')){toast('La note doit être entre 0 et '+nf(S.evals[U.ev].max)+'.');return}
+  const n=sc.nextElementSibling?.querySelector('input');if(n){n.focus();n.select();n.scrollIntoView({block:'center'})}else{i.blur();toast('Fin de la liste')}}
+
+/* ---------- Onglet Élèves ---------- */
+const bySort=(a,b)=>(a.last+' '+a.first).localeCompare(b.last+' '+b.first,'fr');
+function vEleves(){const c=U.cid,a=absences(c),l=studs(c).filter(x=>x.active),o=studs(c).filter(x=>!x.active);
+  return classRow()+`<p><b>${l.length} élèves</b> · F ${l.filter(x=>x.sex==='F').length} · G ${l.filter(x=>x.sex!=='F').length}</p><div class="acts two"><button class="btn main" data-a="stnew">+ Ajouter un élève</button><button class="btn" data-a="paste">Coller une liste</button></div>
+  ${l.map((x,i)=>`<div class="li"><div class="top" style="align-items:center"><span>${i+1}. ${esc(x.first)} <b>${esc(x.last)}</b> <span class="badge">${x.sex==='F'?'F':'G'}</span> ${x.grp?`<span class="badge">${esc(x.grp)}</span>`:''}<br><span class="mute">${a[x.id]?.A.length||0} absence(s) · ${a[x.id]?.R.length||0} retard(s)</span></span><button class="btn" data-a="stedit" data-v="${esc(x.id)}">Modifier</button></div></div>`).join('')}
+  ${o.length?`<h2>Élèves retirés</h2>${o.map(x=>`<div class="li"><div class="top" style="align-items:center"><span>${esc(full(x))}</span><button class="btn" data-a="stback" data-v="${esc(x.id)}">Remettre</button></div></div>`).join('')}`:''}`}
+const grps=c=>c==='5CCFA'||studs(c).some(x=>x.grp);
+function vSt(){const x=F.st;sheet(F.isNew?'Ajouter un élève':'Modifier l\'élève',`<label class="f">Prénom<input id="sF" autocapitalize="words" autocomplete="off" value="${esc(x.first)}"></label><label class="f">Nom<input id="sL" autocapitalize="characters" autocomplete="off" value="${esc(x.last)}"></label>${seg('sSex',[['F','Fille'],['M','Garçon']],x.sex)}${grps(U.cid)?seg('sGrp',[['5C','5C'],['CFA','CFA']],x.grp):''}<button class="btn main wide big" data-a="stsave">Enregistrer</button>${F.isNew?'':'<div class="acts"><button class="btn bad" data-a="stdel">Retirer de la classe</button></div>'}`)}
+function parseList(t){return t.split(/\r?\n/).map(l=>{let sex='',grp='';
+    const w=l.replace(/^\s*\d+\s*[.)\-:]*\s*/,'').split(/[\s,;]+/).filter(Boolean);
+    for(let go=true;go&&w.length>1;){go=false;const e=w[w.length-1].replace(/[()]/g,'').toUpperCase();
+      if(!grp&&(e==='CFA'||e==='5C')){grp=e;w.pop();go=true}
+      else if(!sex&&/^[FGM]$/.test(e)){sex=e==='F'?'F':'M';w.pop();go=true}}
+    if(!w.length)return null;
+    const up=x=>/\p{L}/u.test(x)&&x===x.toUpperCase();
+    let last=w.filter(up),first=w.filter(x=>!up(x));
+    if(!first.length){last=w.slice(0,1);first=w.slice(1)}else if(!last.length){last=w.slice(-1).map(x=>x.toUpperCase());first=w.slice(0,-1)}
+    return{first:first.join(' '),last:last.join(' '),sex,grp}}).filter(Boolean)}
+function vPaste(){const l=F.list;sheet('Coller une liste',l?`<p>${l.length} élève(s) trouvé(s). Vérifie, puis ajoute.</p>${l.map((x,i)=>`<div class="li"><div class="top" style="align-items:center"><span>${esc(x.first)} <b>${esc(x.last)}</b>${x.grp?` <span class="badge">${x.grp}</span>`:''}${studs(U.cid).some(o=>o.active&&fold(full(o))===fold(full(x)))?'<br><span class="neg">Déjà dans la classe : ne sera pas ajouté</span>':''}</span><select style="width:112px;flex:none" data-c="psex" data-k="${i}" aria-label="Sexe de ${esc(full(x))}">${x.sex?'':opt('','F ou G ?','')}${opt('F','Fille',x.sex)}${opt('M','Garçon',x.sex)}</select></div></div>`).join('')}<div class="acts two"><button class="btn" data-a="pback">Retour</button><button class="btn main" data-a="pok">Ajouter</button></div>`
+  :`<p class="mute">Une ligne par élève : NOM en majuscules, prénom, puis F ou G${grps(U.cid)?', puis CFA ou 5C':''}.</p><textarea id="pT" rows="9" placeholder="DIOP Awa F&#10;FALL Moussa G${grps(U.cid)?' CFA':''}">${esc(F.txt||'')}</textarea><div class="acts"><button class="btn main wide" data-a="pgo">Vérifier la liste</button></div>`)}
+
+/* ---------- Réglages ---------- */
+function vSet(){const t=+localStorage.getItem('appel.lastBackup')||0;
+  sheet('Réglages',`<h3>Sauvegarde</h3><p class="mute">${t?'Dernière sauvegarde : '+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Aucune sauvegarde pour l\'instant.'} Tes données sont seulement sur ce téléphone.</p><button class="btn main wide" data-a="export">Exporter une sauvegarde</button><div class="acts"><button class="btn wide" data-a="import">Importer une sauvegarde</button></div>
+  <h3>Année scolaire</h3><label class="f">Compter à partir du<input type="date" data-c="debut" value="${debut()}"></label><label class="f">Un jour de la première semaine A<input type="date" data-c="weekA" value="${weekA()}"></label>
+  <h3>Classes</h3>${cids().map(c=>`<div class="li"><b>${esc(cname(c))}</b><div class="acts two"><button class="btn" data-a="ssched" data-v="${esc(c)}">Horaires</button><button class="btn" data-a="sless" data-v="${esc(c)}">Leçons</button><button class="btn" data-a="sname" data-v="${esc(c)}">Nom</button></div></div>`).join('')}<div class="acts"><button class="btn" data-a="sname" data-v="">+ Ajouter une classe</button></div>`)}
+const DO=[1,2,3,4,5,6,0];
+function vSched(){sheet('Horaires · '+cname(F.c),`<p class="mute">Si un horaire change en cours d'année, mets une date de fin à l'ancien et ajoute le nouveau avec une date de début. Ainsi, les heures passées restent justes.</p>${F.sl.map((x,i)=>`<div class="slot" data-n="${i}"><div class="g2"><select data-c="sl" data-k="d" aria-label="Jour">${DO.map(d=>opt(d,DAYS[d],x.d)).join('')}</select><select data-c="sl" data-k="alt" aria-label="Fréquence">${opt('','Chaque semaine',x.alt||'')}${opt('A','Semaine A',x.alt)}${opt('B','Semaine B',x.alt)}</select></div><div class="g2"><label class="f">Début<input type="time" data-c="sl" data-k="s" value="${x.s}"></label><label class="f">Fin<input type="time" data-c="sl" data-k="e" value="${x.e}"></label></div><div class="g2"><label class="f">À partir du (facultatif)<input type="date" data-c="sl" data-k="from" value="${x.from||''}"></label><label class="f">Jusqu'au (facultatif)<input type="date" data-c="sl" data-k="to" value="${x.to||''}"></label></div><button class="btn bad" data-a="sldel" data-v="${i}">Supprimer ce créneau</button></div>`).join('')}<div class="acts"><button class="btn" data-a="sladd">+ Ajouter un créneau</button></div><button class="btn main wide big" data-a="slsave">Enregistrer</button>`)}
+function vLess(){sheet('Leçons · '+cname(F.c),`<p class="mute">Une leçon par ligne. Garde les numéros (L1, L2…) : ils relient les leçons à tes séances. Une ligne sans numéro en reçoit un nouveau.</p><textarea id="lT" rows="14">${esc(lessons(F.c).map(l=>l.join(' ')).join('\n'))}</textarea><div class="acts"><button class="btn main wide big" data-a="lsave">Enregistrer</button></div>`)}
+const mine=(k,def)=>{if(!S.settings[k])S.settings[k]=clone(def);return S.settings[k]};
+
+/* ---------- Sauvegarde ---------- */
+async function giveFile(name,type,text){const f=new File([text],name,{type});
+  if(isIOS&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
+async function exportAll(){if(!ready)return;if(await giveFile(`cahier-appel-${today()}.json`,'application/json',JSON.stringify({format:'cahier-appel-export-v1',exportedOn:today(),...S}))){localStorage.setItem('appel.lastBackup',Date.now());banners();if($('sheet').open&&F.set)vSet();toast('Sauvegarde créée')}}
+const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f||!ready)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){return toast('Ce fichier n\'est pas une sauvegarde lisible.')}
+  if(d?.format!=='cahier-appel-export-v1'||!obj(d.classes)||!obj(d.sessions)||!Object.values(d.classes).every(c=>Array.isArray(c?.students))||!Object.values(d.sessions).every(s=>obj(s)&&s.cid in d.classes&&/^\d{4}-\d\d-\d\d$/.test(s.date)))return toast('Ce fichier n\'est pas une sauvegarde du Cahier d\'appel.');
+  const nS=Object.keys(d.sessions).length,nE=Object.values(d.classes).reduce((a,c)=>a+c.students.filter(x=>x.active).length,0);
+  if(hasStud()&&!confirm(`Remplacer tout ce qui est dans l'application (${Object.keys(S.sessions).length} séances) par ce fichier (${nS} séances, ${nE} élèves) ?`))return;
+  const prev=S;S={classes:d.classes,sessions:d.sessions,offs:d.offs||{},evals:d.evals||{},settings:d.settings||{}};
+  for(const s of Object.values(S.sessions))for(const k of ['marks','renvois','points'])s[k]=s[k]||{};
+  await putAll();$('sheet').close();U.tab='appel';U.ev=null;pickNow();banners();render();
+  if(!saveErr)toast(`${nE} élèves et ${nS} séances importés`,async()=>{S=prev;await putAll();banners();render()})};
+
+/* ---------- Toucher ---------- */
+const A={
+  tab(v){U.tab=v;U.ev=null;U.q='';U.only=false;U.grp='';render();scrollTo(0,0)},
+  cls(v){U.cid=v;U.q='';U.only=false;U.grp='';if(U.tab==='appel')Object.assign(U,pickSlot(v));render()},
+  only(){U.only=!U.only;render()},grp(v){U.grp=v;render()},
+  mark(v,b){const id=b.closest('.st').dataset.id;change('mark',id,v);patch(id)},
+  more(v,b){F={id:b.closest('.st').dataset.id,v:'1'};vMore()},
+  pv(v){F.v=v;vMore()},
+  pt(v){const m=v||$('ptm').value.trim();if(!m)return toast('Écris un motif.');const s=cur();change('points',F.id,[...(s?.points?.[F.id]||[]),{m,v:+F.v}]);vMore();patch(F.id)},
+  ptdel(v){change('points',F.id,cur().points[F.id].filter((_,i)=>i!==+v));vMore();patch(F.id)},
+  rv(v){change('renvoi',F.id,v);vMore();patch(F.id)},
+  rvfree(){const m=$('rvm').value.trim();m?A.rv(m):toast('Écris un motif.')},
+  undoLast,
+  log(){const s=cur(),l=(s?.log||[]).slice().reverse();sheet('Journal',l.map(e=>`<div class="li"><div class="top"><span>${e.undone?'<s>':''}<b>${esc(full(who(U.cid,e.sid)))}</b> : ${esc(logTxt(e))}${e.undone?'</s> (annulé)':''}</span><span class="mute">${new Date(e.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div></div>`).join('')||'<p class="mute">Aucun changement noté pour cette séance.</p>')},
+  sugg(v){setLesson(v);render()},
+  part(v){const s=ensure();s.parts=s.parts.includes(v)?s.parts.filter(x=>x!==v):[...s.parts,v];saveSess(s);const y=scrollY;render();scrollTo(0,y)},
+  valid(){const s=ensure();s.validated=!s.validated;saveSess(s);render();toast(s.validated?`Appel validé : ${s.absent} absent(s), ${s.late} retard(s)`:'Validation retirée')},
+  delCur(){delSess(curKey())},
+  hv(v){U.hv=v;render()},hm(v){const [y,m]=U.hm.split('-').map(Number);U.hm=iso(new Date(y,m-1+ +v,1,12)).slice(0,7);render()},
+  open(v){const s=S.sessions[v];Object.assign(U,{tab:'appel',cid:s.cid,date:s.date,slot:s.slot,q:'',only:false,grp:''});render();scrollTo(0,0)},
+  sv(v){U.sv=v;render()},
+  off(v,b){const k=b.dataset.k;if(v)S.offs[k]=v;else delete S.offs[k];put('offs');render()},
+  corr(){const r=ratt(U.cid);sheet('Corriger le total',`<p>Écris le nombre d'heures qu'il te reste vraiment à rattraper aujourd'hui en ${esc(cname(U.cid))}.</p><label class="f">Heures à rattraper<input id="cH" inputmode="decimal" value="${showScore(r.due)}"></label><button class="btn main wide big" data-a="corrok">Enregistrer</button>${r.corr?'<div class="acts"><button class="btn" data-a="corrdel">Revenir au calcul automatique</button></div>':''}`)},
+  corrok(){const v=num($('cH').value);if(!(v>=0))return toast('Écris un nombre d\'heures.');mine('rattrapage',{})[U.cid]={asof:today(),hours:v};put('settings');$('sheet').close();render()},
+  corrdel(){delete S.settings.rattrapage[U.cid];put('settings');$('sheet').close();render()},
+  sem(v){U.sem=v;render()},nv(v){U.nv=v;render()},rk(){U.rk=!U.rk;render()},
+  evnew(){const n=evs(U.cid,U.sem).filter(e=>e.type==='devoir').length+1;F={isNew:true,ev:{id:uid('v'),cid:U.cid,sem:U.sem,type:'devoir',title:'Devoir '+n,date:today(),max:20,scores:{}}};vEv()},
+  evedit(){F={ev:S.evals[U.ev]};vEv()},
+  evsave(){const max=num($('eM').value),title=$('eN').value.trim(),e=F.ev;if(!title)return toast('Écris un titre.');if(!(max>0))return toast('Écris le barème, par exemple 20.');
+    if(Object.values(e.scores).some(v=>isN(v)&&v>max))return toast('Des notes dépassent déjà ce barème.');
+    Object.assign(e,{max,title,type:$('eT').value,date:$('eD').value||today(),sem:$('eS').value});S.evals[e.id]=e;U.ev=e.id;U.sem=e.sem;put('evals');$('sheet').close();render()},
+  evopen(v){U.ev=v;render();scrollTo(0,0)},evback(){U.ev=null;render()},
+  evdel(){const e=S.evals[U.ev];if(!confirm(`Supprimer « ${e.title} » et toutes ses notes ?`))return;delete S.evals[e.id];U.ev=null;put('evals');render();toast('Évaluation supprimée',()=>{S.evals[e.id]=e;put('evals');render()})},
+  evabs(v,b){const sc=b.closest('.sc'),e=S.evals[U.ev],id=sc.dataset.id,on=e.scores[id]!=='abs',i=sc.querySelector('input');if(on)e.scores[id]='abs';else delete e.scores[id];i.value='';i.classList.remove('ko');i.placeholder=on?'Abs':'';b.setAttribute('aria-pressed',on);$('stats').innerHTML=stats(e);put('evals')},
+  evnext(v,b){nextScore(b.closest('.sc'))},
+  async rcopy(){try{await navigator.clipboard.writeText(recapRows().map(r=>r.join('\t')).join('\n'));toast('Copié. Colle dans Excel.')}catch(e){toast('Copie impossible ici.')}},
+  rcsv(){giveFile(`notes-${U.cid}-${U.sem}-${today()}.csv`,'text/csv','\ufeff'+recapRows().map(r=>r.map(c=>/[;"\n]/.test(c)?`"${String(c).replace(/"/g,'""')}"`:c).join(';')).join('\r\n'))},
+  stnew(){F={isNew:true,st:{first:'',last:'',sex:'',grp:grps(U.cid)?'5C':''}};vSt()},
+  stedit(v){F={id:v,st:{grp:'',...who(U.cid,v)}};vSt()},
+  sSex(v){keepSt();F.st.sex=v;vSt()},sGrp(v){keepSt();F.st.grp=v;vSt()},
+  stsave(){keepSt();const x=F.st;if(!x.first||!x.last)return toast('Écris le prénom et le nom.');if(!x.sex)return toast('Choisis Fille ou Garçon.');
+    if(F.isNew)addSt([x]);else{const o=who(U.cid,F.id);o.first=x.first;o.last=x.last;o.sex=x.sex;if(x.grp)o.grp=x.grp;studs(U.cid).sort(bySort);put('classes')}
+    $('sheet').close();render();banners();toast(full(x)+(F.isNew?' ajouté(e)':' modifié(e)'))},
+  stdel(){const x=who(U.cid,F.id);if(!confirm(`Retirer ${full(x)} de la classe ? Ses absences passées sont gardées.`))return;x.active=false;put('classes');$('sheet').close();render();toast(full(x)+' retiré(e)',()=>A.stback(x.id))},
+  stback(v){who(U.cid,v).active=true;put('classes');render()},
+  paste(){F={txt:''};vPaste()},pgo(){F.txt=$('pT').value;const l=parseList(F.txt);if(!l.length)return toast('Colle d\'abord ta liste.');F.list=l;vPaste()},pback(){F.list=null;vPaste()},
+  pok(){const have=new Set(studs(U.cid).filter(o=>o.active).map(o=>fold(full(o)))),l=F.list.filter(x=>!have.has(fold(full(x))));if(l.some(x=>!x.sex))return toast('Choisis F ou G pour chaque élève.');
+    if(l.length)addSt(l.map(x=>({...x,grp:x.grp||(grps(U.cid)?'5C':'')})));$('sheet').close();render();banners();toast(l.length+' élève(s) ajouté(s)')},
+  settings(){F={set:true};vSet()},close(){$('sheet').close()},
+  export:exportAll,import(){$('file').click()},
+  ssched(v){F={c:v,sl:clone(sched(v))};vSched()},sless(v){F={c:v};vLess()},
+  sldel(v){F.sl.splice(v,1);vSched()},sladd(){F.sl.push({d:1,s:'08:00',e:'10:00'});vSched();$('sheet').scrollTop=1e6},
+  slsave(){if(F.sl.some(x=>!x.s||!x.e||x.e<=x.s))return toast('L\'heure de fin doit être après le début.');mine('sched',SCHED)[F.c]=F.sl;put('settings');A.settings();render();toast('Horaires enregistrés')},
+  lsave(){const L=[],ids=new Set(),bare=[];for(const l of $('lT').value.split('\n').map(x=>x.trim()).filter(Boolean)){const m=l.match(/^(L\d+)[\s.:\-]+(.+)$/i);if(m){const k=m[1].toUpperCase();if(ids.has(k))return toast(`Le numéro ${k} est utilisé deux fois.`);ids.add(k);L.push([k,m[2]])}else{const x=['',l];bare.push(x);L.push(x)}}
+    let n=Math.max(0,...[...ids].map(k=>+k.slice(1)));for(const x of bare)x[0]='L'+(++n);
+    mine('lessons',LESSONS)[F.c]=L;put('settings');A.settings();render();toast(L.length+' leçons enregistrées')},
+  sname(v){F={c:v};sheet(v?'Nom de la classe':'Nouvelle classe',`<label class="f">Nom<input id="cN" maxlength="30" value="${esc(v?cname(v):'')}" placeholder="Ex. 3ème A"></label><button class="btn main wide big" data-a="snameok">Enregistrer</button>`)},
+  snameok(){const n=$('cN').value.trim();if(!n)return toast('Écris un nom.');if(F.c)S.classes[F.c].name=n;else S.classes[uid('k')]={name:n,order:1+Math.max(-1,...cids().map(c=>S.classes[c].order||0)),students:[]};put('classes');A.settings();render()},
+  undoToast(){$('toast').hidden=true;const f=toast.f;toast.f=null;f&&f()}
+};
+function keepSt(){F.st.first=$('sF').value.trim();F.st.last=$('sL').value.trim()}
+function addSt(l){for(const x of l){const o={active:true,first:x.first,id:uid('n'),last:x.last,sex:x.sex};if(x.grp)o.grp=x.grp;studs(U.cid).push(o)}studs(U.cid).sort(bySort);put('classes')}
+function setLesson(v){const s=ensure();if(s.lesson!==v)s.parts=[];s.lesson=v;const l=lessons(U.cid).find(l=>l[0]===v);s.lessonTitle=l?l.join(' '):'';saveSess(s)}
+let swiped=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!ready)return;if(swiped){swiped=false;return}A[b.dataset.a](b.dataset.v,b)});
+const C={
+  date(v){U.date=v||today();const l=slotOpts();U.slot=l[0][0];render()},slot(v){U.slot=v;render()},
+  dur(v){U.dur=+v;const s=cur();if(s){s.dur=+v;saveSess(s)}},
+  lesson(v){setLesson(v);const y=scrollY;render();scrollTo(0,y)},
+  hc(v){U.hc=v;render()},pm(v){U.pm=v;render()},form(v){S.settings.formule=v;put('settings');render()},
+  psex(v,e){F.list[e.dataset.k].sex=v},
+  sl(v,e){const x=F.sl[e.closest('.slot').dataset.n],k=e.dataset.k;if(k==='d')x.d=+v;else if(v)x[k]=v;else if(k==='s'||k==='e')x[k]='';else delete x[k]},
+  debut(v){if(v){S.settings.debut=v;put('settings');render()}},weekA(v){if(v){S.settings.weekA=v;put('settings');render()}}
+};
+document.addEventListener('change',e=>{const c=e.target.dataset?.c;if(c&&ready)C[c](e.target.value,e.target)});
+document.addEventListener('input',e=>{const i=e.target.dataset?.i;if(!ready)return;
+  if(i==='q'){U.q=e.target.value;$('list').innerHTML=studList()}
+  else if(i==='note'){const s=ensure();s.note=e.target.value;saveSess(s);$('saved').textContent=savedTxt()}
+  else if(i==='score')setScore(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.i==='score'){e.preventDefault();nextScore(e.target.closest('.sc'))}});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.sc .go'))e.preventDefault()}); // garde le clavier ouvert
+document.addEventListener('mousedown',e=>{if(e.target.closest('.sc .go'))e.preventDefault()});
+$('sheet').addEventListener('close',()=>document.body.append($('toast')));
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close()});
+/* glisser pour supprimer */
+let D=null;
+document.addEventListener('pointerdown',e=>{swiped=false;const el=e.target.closest('.swipe .li');D=el&&{el,x:e.clientX,y:e.clientY,dx:0}});
+document.addEventListener('pointermove',e=>{if(!D)return;const dx=e.clientX-D.x;if(!D.on){if(Math.abs(e.clientY-D.y)>12){D=null;return}if(dx>-10)return;D.on=true}D.dx=Math.min(0,dx);D.el.style.transform=`translateX(${D.dx}px)`});
+const drop=e=>{const d=D;D=null;if(!d?.on)return;if(e.type==='pointerup'&&d.dx<-120){swiped=true;setTimeout(()=>{swiped=false},50);delSess(d.el.dataset.v)}else{d.el.style.transform='';swiped=true;setTimeout(()=>{swiped=false},50)}};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+
+/* ---------- Démarrage ---------- */
+let hid=0,shown=today();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}
+  banners();if(ready&&U.tab==='appel'&&!$('sheet').open&&(today()!==shown||Date.now()-hid>36e5)){pickNow();render();scrollTo(0,0)}shown=today()});
+(async()=>{try{await load();pickNow();banners();render()}catch(e){console.error(e);$('app').innerHTML='<div class="msg err" role="alert"><b>Impossible de lire tes données.</b> Ferme complètement l\'application puis rouvre-la.</div>'}})();
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
