@@ -50,8 +50,13 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .add label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .add input{width:100%;height:48px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+.kind{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}
+.kind button{min-height:48px;border:1px solid var(--line);background:none;font-weight:700}
+.kind button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.in{color:light-dark(#0a6b3b,#5fd39a)}
 #amount{font-size:24px;font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.add .row{margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .chips button{border:1px solid var(--line);background:none;min-height:44px;padding:0 12px;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .go{width:100%;height:52px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;margin-top:4px}
@@ -107,13 +112,15 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
     <div><span>Salaire</span><b class="num" id="sal">–</b></div>
     <div class="ex"><label for="extra">Argent en plus</label><input class="num" id="extra" inputmode="numeric" autocomplete="off" placeholder="0"></div>
     <button class="btn" id="carry" hidden></button>
+    <div><span>Argent reçu</span><b class="num" id="got">0</b></div>
     <div><span>Dépensé</span><b class="num" id="spent">–</b></div>
     <div><span>Dépenses notées</span><b class="num" id="count">0</b></div>
   </div>
 </section>
 <section class="add">
-  <h2>Ajouter une dépense</h2>
+  <h2>Ajouter</h2>
   <form id="form" novalidate>
+    <div class="kind" id="kind" role="group" aria-label="Type"><button type="button" data-in="" aria-pressed="true">Dépense</button><button type="button" data-in="1" aria-pressed="false">Argent reçu</button></div>
     <div class="row">
       <label>Montant (FCFA)<input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="err"></label>
       <label>Date<input id="date" type="date"></label>
@@ -121,7 +128,7 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
     <div class="chips" id="chips" role="group" aria-label="Catégorie"></div>
     <label>Description<input id="desc" autocomplete="off" maxlength="120" placeholder="Ex. crédit Orange, pain, taxi…"></label>
     <div class="err" id="err" aria-live="polite"></div>
-    <button class="go" type="submit">Ajouter</button>
+    <button class="go" id="go" type="submit">Ajouter la dépense</button>
   </form>
   <div class="note" id="status">Chargement…</div>
 </section>
@@ -130,14 +137,14 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
   <div id="catList"></div>
 </section>
 <section class="list">
-  <h2>Dépenses du mois</h2>
+  <h2>Dépenses et argent reçu</h2>
   <div id="items"></div>
   <div class="acts"><button class="btn" id="copy">Copier le mois (pour Excel)</button></div>
 </section>
 <section class="list">
   <h2>Argent restant à la fin du mois</h2>
   <div id="leftList"></div>
-  <div class="note">Calcul : salaire + argent en plus − dépenses notées. Si le vrai montant est différent, écris-le dans la case. Vide la case pour revenir au calcul. Le mois suivant, un bouton en haut te propose d'ajouter ce reste.</div>
+  <div class="note">Calcul : salaire + argent en plus + argent reçu − dépenses notées. Si le vrai montant est différent, écris-le dans la case. Vide la case pour revenir au calcul. Le mois suivant, un bouton en haut te propose d'ajouter ce reste.</div>
 </section>
 <section class="save">
   <h2>Sauvegarde</h2>
@@ -186,10 +193,12 @@ const upgrade=s=>{
 // Salaire valable pour un mois : changer le salaire ne modifie pas les mois passés.
 const salOf=m=>{const k=Object.keys(st.salHist).filter(k=>k<=m).sort().pop();return k?st.salHist[k]:st.salary};
 const income=m=>salOf(m)+(st.extra[m]||0);
-const autoLeft=m=>income(m)-sum(st.items.filter(i=>i.date.slice(0,7)===m));
+const autoLeft=m=>{const a=st.items.filter(i=>i.date.slice(0,7)===m);return income(m)+sum(ins(a))-sum(outs(a))};
 const leftOf=m=>st.left[m]??autoLeft(m);
 const prevMonth=m=>{const [y,n]=m.split('-').map(Number);return n>1?y+'-'+pad(n-1):(y-1)+'-12'};
-const catName=k=>st.cats.find(c=>c.id===k)?.name||st.oldCats[k]||k;
+const IN='recu'; // argent reçu : même liste que les dépenses, mais compté en plus
+const outs=a=>a.filter(i=>i.cat!==IN),ins=a=>a.filter(i=>i.cat===IN);
+const catName=k=>k===IN?'Argent reçu':st.cats.find(c=>c.id===k)?.name||st.oldCats[k]||k;
 
 async function commit(next){
   if(!ready)return false;
@@ -213,7 +222,7 @@ function renderCats(){
       +draft.cats.map((c,i)=>`<div class="ed"><input data-n="${i}" aria-label="Nom de la catégorie" maxlength="40" value="${esc(c.name)}" placeholder="Nom"><input class="num" data-b="${i}" inputmode="numeric" aria-label="Budget ${esc(c.name)}" value="${c.budget}"><button data-x="${i}" aria-label="Supprimer ${esc(c.name)}">×</button></div>`).join('')
       +`<div class="note" id="edSum"></div><div class="acts"><button class="btn" id="addCat">+ Ajouter une catégorie</button></div><div class="acts"><button class="btn main" id="okBudget">Enregistrer</button><button class="btn" id="noBudget">Annuler</button></div>`;
     edSum();return}
-  const by={};for(const i of monthItems())by[i.cat]=(by[i.cat]||0)+(+i.amount||0);
+  const by={};for(const i of outs(monthItems()))by[i.cat]=(by[i.cat]||0)+(+i.amount||0);
   const rows=st.cats.concat(Object.keys(by).filter(k=>!st.cats.some(c=>c.id===k)).map(k=>({id:k,name:catName(k),budget:0})));
   $('catList').innerHTML=rows.map(c=>{const b=c.budget,s=by[c.id]||0,over=b>0&&s>b;
     if(!b)return`<div class="cat"><span class="n">${esc(c.name)}</span><span class="v num">${fmt(s)} · sans budget</span></div>`;
@@ -221,17 +230,17 @@ function renderCats(){
 function edSum(){const t=draft.cats.reduce((s,c)=>s+c.budget,0),d=draft.salary-t;$('edSum').textContent=`Total des catégories : ${fmt(t)} FCFA. `+(d<0?`C'est ${fmt(-d)} de plus que le salaire.`:`Il reste ${fmt(d)} à répartir.`)+' Mets 0 pour une catégorie sans budget.'}
 function render(){
   const [y,m]=view.split('-').map(Number);$('monthLabel').textContent=MONTHS[m-1]+' '+y;
-  const mi=monthItems(),spent=sum(mi),sal=income(view),left=sal-spent;
+  const mi=monthItems(),got=sum(ins(mi)),spent=sum(outs(mi)),sal=income(view)+got,left=sal-spent;
   $('sal').textContent=fmt(salOf(view));
   if(document.activeElement!==$('extra'))$('extra').value=st.extra[view]?fmt(st.extra[view]):'';
   const pm=prevMonth(view),known=pm<today().slice(0,7)&&(pm in st.left||st.items.some(i=>i.date.slice(0,7)===pm)),pl=known?leftOf(pm):0;
-  $('carry').hidden=!(pl>0&&!(view in st.extra));$('carry').textContent=`Ajouter les ${fmt(pl)} restants de ${MONTHS[pm.slice(5)-1]}`;$('spent').textContent=fmt(spent);$('count').textContent=mi.length;
+  $('carry').hidden=!(pl>0&&!(view in st.extra));$('carry').textContent=`Ajouter les ${fmt(pl)} restants de ${MONTHS[pm.slice(5)-1]}`;$('spent').textContent=fmt(spent);$('count').textContent=outs(mi).length;$('got').textContent=got?'+'+fmt(got):'0';
   $('rest').innerHTML=esc(fmt(left))+'<small>FCFA</small>';$('rest').style.color=left<0?'var(--redtxt)':'';
   $('mainBar').style.width=(sal?Math.min(100,spent/sal*100):spent?100:0)+'%';$('mainBar').className=left<0?'over':'';
   renderChips();renderCats();
   const days={};for(const i of mi.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)))(days[i.date]=days[i.date]||[]).push(i);
   $('items').innerHTML=Object.keys(days).map(d=>{const dt=new Date(d+'T12:00');
-    return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${fmt(sum(days[d]))}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num">${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Aucune dépense notée ce mois-ci.</div>';
+    return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${fmt(sum(outs(days[d])))}${ins(days[d]).length?` · reçu +${fmt(sum(ins(days[d])))}`:''}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num${i.cat===IN?' in':''}">${i.cat===IN?'+':''}${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Rien de noté ce mois-ci.</div>';
   renderLeft();renderSave()}
 function renderLeft(){
   const now=today().slice(0,7),ms=[...new Set(st.items.map(i=>i.date.slice(0,7)).concat(Object.keys(st.left)))].filter(m=>m<now).sort().reverse();
@@ -254,15 +263,17 @@ function renderSave(){
 const shift=n=>{let [y,m]=view.split('-').map(Number);const d=new Date(y,m-1+n,1);view=d.getFullYear()+'-'+pad(d.getMonth()+1);render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 $('amount').oninput=()=>{$('err').textContent=''};
-let busy=false;
+let busy=false,recu=false;
+$('kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;recu=!!b.dataset.in;for(const x of $('kind').children)x.setAttribute('aria-pressed',x===b);
+  $('chips').hidden=recu;$('go').textContent=recu?'Ajouter l\'argent reçu':'Ajouter la dépense';$('desc').placeholder=recu?'Ex. cours particuliers, cadeau, remboursement…':'Ex. crédit Orange, pain, taxi…'};
 $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
   const a=toInt($('amount').value);
   if(!a){$('err').textContent='Écris un montant d\'abord.';$('amount').focus();return}
   const date=$('date').value||today();busy=true;
-  const old=view;view=date.slice(0,7);
-  const ok=await commit({...st,items:st.items.concat({id:newId('e'),date,amount:a,cat,desc:$('desc').value.trim(),ts:Date.now()})});busy=false;
+  const old=view,k=recu?IN:cat;view=date.slice(0,7);
+  const ok=await commit({...st,items:st.items.concat({id:newId('e'),date,amount:a,cat:k,desc:$('desc').value.trim(),ts:Date.now()})});busy=false;
   if(!ok){view=old;$('err').textContent='Pas enregistré. Réessaie.';return}
-  $('amount').value='';$('desc').value='';$('date').value=today();document.activeElement?.blur();toast(fmt(a)+' ajouté · '+catName(cat))};
+  $('amount').value='';$('desc').value='';$('date').value=today();document.activeElement?.blur();toast(fmt(a)+' ajouté · '+catName(k));if(recu)$('kind').children[0].click()};
 $('items').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
   const it=st.items.find(i=>i.id===b.dataset.del);if(!it)return;
   if(await commit({...st,items:st.items.filter(i=>i!==it)}))toast(fmt(it.amount)+' supprimé',()=>commit({...st,items:st.items.concat(it)}))};
@@ -284,7 +295,7 @@ $('catList').onclick=async e=>{const b=e.target.closest('button');if(!b||!draft)
     const keep=draft,now=today().slice(0,7),salHist=keep.salary===st.salary?st.salHist:{'0000-00':st.salary,...st.salHist,[now]:keep.salary};
     draft=null;if(!await commit({...st,salary:keep.salary,salHist,cats,oldCats})){draft=keep;renderCats()}else toast('Budget enregistré')}};
 $('copy').onclick=async()=>{
-  const rows=[['Date','Description','Catégorie','Montant']].concat(monthItems().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date.split('-').reverse().join('/'),(i.desc||'').replace(/\s/g,' '),catName(i.cat),i.amount]));
+  const rows=[['Date','Description','Catégorie','Montant','Type']].concat(monthItems().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date.split('-').reverse().join('/'),(i.desc||'').replace(/\s/g,' '),catName(i.cat),i.amount,i.cat===IN?'Reçu':'Dépense']));
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('Mois copié. Colle-le dans Excel.')}catch(x){toast('Copie impossible ici.')}};
 
 /* ---------- Sauvegarde ---------- */
