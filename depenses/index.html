@@ -154,7 +154,7 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 
 <script>
 'use strict';
-const CATS=[["loyer","Loyer",15000],["dejeuner","Déjeuner (la dame)",20000],["epargne","Épargne",50000],["electricite","Électricité",5000],["petitdej","Petit-déjeuner",15000],["diner","Dîner",15000],["ravitaillement","Ravitaillement",15000],["credit","Crédit, internet",10000],["transport","Transport",10000],["parents","Parents",30000],["copine","Copine",10000],["abonnements","Abonnements",25300],["ceremonies","Cérémonies, imprévus",20000],["perso","Dépenses perso",32700]];
+const CATS=[["loyer","Loyer",15000],["dejeuner","Déjeuner (la dame)",20000],["epargne","Épargne",50000],["electricite","Électricité",5000],["petitdej","Petit-déjeuner",15000],["diner","Dîner",15000],["ravitaillement","Ravitaillement",15000],["credit","Crédit, internet",10000],["transport","Transport",10000],["parents","Parents",30000],["copine","Copine",10000],["abonnements","Abonnements",25300],["ceremonies","Cérémonies, imprévus",20000],["perso","Dépenses perso",32700],["dette","Dette",0]];
 const $=i=>document.getElementById(i);
 const fmt=n=>Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
 const pad=n=>String(n).padStart(2,'0');
@@ -176,10 +176,13 @@ async function tx(mode,fn){for(let i=0;;i++){try{const d=conn||await openDb();
   return await new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
   catch(e){conn=null;if(i)throw e}}} // iOS ferme parfois la base en arrière-plan : on réessaie une fois
 
-const fresh=()=>({v:2,salary:257000,salHist:{},left:{},extra:{},cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
+const fresh=()=>({v:3,salary:257000,salHist:{},left:{},extra:{},cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
 let st=fresh(),ready=false,view=today().slice(0,7),cat='perso',draft=null,undoFn=null,tt,shownDay=today();
 // Anciennes données (avant v2) : le salaire par défaut 258 000 était faux, c'est 257 000.
-const upgrade=s=>s.v===2?{...s,extra:s.extra||{}}:{...s,v:2,salary:s.salary===258000?257000:s.salary,salHist:{},left:{},extra:{}};
+const upgrade=s=>{
+  if(!(s.v>=2))s={...s,v:2,salary:s.salary===258000?257000:s.salary,salHist:{},left:{}};
+  if(s.v<3)s={...s,v:3,cats:s.cats.some(c=>/^dettes?$/i.test(c.name))?s.cats:s.cats.concat({id:'dette',name:'Dette',budget:0})}; // v3 : catégorie Dette
+  return{...s,extra:s.extra||{}}};
 // Salaire valable pour un mois : changer le salaire ne modifie pas les mois passés.
 const salOf=m=>{const k=Object.keys(st.salHist).filter(k=>k<=m).sort().pop();return k?st.salHist[k]:st.salary};
 const income=m=>salOf(m)+(st.extra[m]||0);
@@ -212,9 +215,10 @@ function renderCats(){
     edSum();return}
   const by={};for(const i of monthItems())by[i.cat]=(by[i.cat]||0)+(+i.amount||0);
   const rows=st.cats.concat(Object.keys(by).filter(k=>!st.cats.some(c=>c.id===k)).map(k=>({id:k,name:catName(k),budget:0})));
-  $('catList').innerHTML=rows.map(c=>{const b=c.budget,s=by[c.id]||0,over=s>b;
-    return`<div class="cat"><span class="n">${esc(c.name)}</span><span class="v num${over?' over':''}">${fmt(s)} / ${fmt(b)}</span><div class="bar"><i class="${over?'over':''}" style="width:${b?Math.min(100,s/b*100):(s?100:0)}%"></i></div></div>`}).join('')}
-function edSum(){const t=draft.cats.reduce((s,c)=>s+c.budget,0),d=draft.salary-t;$('edSum').textContent=`Total des catégories : ${fmt(t)} FCFA. `+(d<0?`C'est ${fmt(-d)} de plus que le salaire.`:`Il reste ${fmt(d)} à répartir.`)}
+  $('catList').innerHTML=rows.map(c=>{const b=c.budget,s=by[c.id]||0,over=b>0&&s>b;
+    if(!b)return`<div class="cat"><span class="n">${esc(c.name)}</span><span class="v num">${fmt(s)} · sans budget</span></div>`;
+    return`<div class="cat"><span class="n">${esc(c.name)}</span><span class="v num${over?' over':''}">${fmt(s)} / ${fmt(b)}</span><div class="bar"><i class="${over?'over':''}" style="width:${Math.min(100,s/b*100)}%"></i></div></div>`}).join('')}
+function edSum(){const t=draft.cats.reduce((s,c)=>s+c.budget,0),d=draft.salary-t;$('edSum').textContent=`Total des catégories : ${fmt(t)} FCFA. `+(d<0?`C'est ${fmt(-d)} de plus que le salaire.`:`Il reste ${fmt(d)} à répartir.`)+' Mets 0 pour une catégorie sans budget.'}
 function render(){
   const [y,m]=view.split('-').map(Number);$('monthLabel').textContent=MONTHS[m-1]+' '+y;
   const mi=monthItems(),spent=sum(mi),sal=income(view),left=sal-spent;
@@ -297,7 +301,7 @@ $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f
   let d;try{d=JSON.parse(await f.text())}catch(e){return toast('Ce fichier n\'est pas une sauvegarde lisible.')}
   if(d?.format!=='mes-depenses-v1'||!Array.isArray(d.items)||!Array.isArray(d.cats)||!d.cats.length)return toast('Ce fichier n\'est pas une sauvegarde de Mes dépenses.');
   d=upgrade(d);const nums=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&Number.isFinite(v)));
-  const next={v:2,salary:+d.salary||0,salHist:nums(d.salHist),left:nums(d.left),extra:nums(d.extra),cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
+  const next={v:3,salary:+d.salary||0,salHist:nums(d.salHist),left:nums(d.left),extra:nums(d.extra),cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
     items:d.items.filter(i=>i&&/^\d{4}-\d\d-\d\d$/.test(i.date)).map(i=>({id:String(i.id),date:i.date,amount:+i.amount||0,cat:String(i.cat),desc:String(i.desc||''),ts:+i.ts||0}))};
   if(st.items.length&&!confirm(`Remplacer les ${st.items.length} dépense(s) du téléphone par les ${next.items.length} dépense(s) du fichier ?`))return;
   const prev=st;draft=null;if(await commit(next))toast(next.items.length+' dépense(s) importée(s)',()=>commit(prev))};
