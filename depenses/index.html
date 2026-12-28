@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes dépenses</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dépenses">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#efefef,#222);--red:#e4002b;--redtxt:light-dark(#c90026,#ff5c75)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.top{border-top:8px solid var(--ink);padding:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:15px;font-weight:800;margin:0;flex:1;white-space:nowrap}
+.mon{display:flex;align-items:center;gap:2px}
+.mon button{width:44px;height:44px;border:1px solid var(--line);background:none;font-size:20px;padding:0}
+.mon span{min-width:8.4em;text-align:center;font-weight:700}
+.msg{border:2px solid var(--ink);padding:12px 14px;margin:12px 0;font-size:15px}
+.msg.warn{border-color:var(--red)}
+.msg button{display:block;margin-top:8px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0 22px;border-bottom:2px solid var(--ink)}
+.hero .lab{font-size:13px;color:var(--mute)}
+.big{font-weight:800;font-size:clamp(44px,13vw,76px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big small{font-size:.32em;font-weight:600;margin-left:6px;letter-spacing:0}
+.side{display:grid;gap:10px;align-content:end}
+.side div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;font-size:15px}
+.bar{height:10px;background:var(--soft);margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.over{background:var(--red)}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}}
+section h2{font-size:15px;font-weight:800;margin:0 0 12px}
+.add{padding:22px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.add label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.add input{width:100%;height:48px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+#amount{font-size:24px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chips button{border:1px solid var(--line);background:none;min-height:44px;padding:0 12px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{width:100%;height:52px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;margin-top:4px}
+.err{color:var(--redtxt);font-size:14px;min-height:1.4em;margin-top:6px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.cats{padding:22px 0;border-bottom:1px solid var(--line)}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.cat .n{font-weight:600;overflow-wrap:anywhere}
+.cat .v{font-size:14px;text-align:right}
+.cat .bar{grid-column:1/-1;height:6px;margin-top:4px}
+.cat .v.over{color:var(--redtxt);font-weight:700}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 6.4em 44px;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:center}
+.ed input{width:100%;height:44px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.ed input.num{text-align:right}
+.ed button{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mute);padding:0}
+.btn{background:none;border:1px solid var(--line);min-height:44px;padding:0 14px;font-size:15px}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.hd h2{margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.list{padding:22px 0;border-bottom:1px solid var(--line)}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 4px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+.it .d{overflow-wrap:anywhere}
+.it .c{font-size:13px;color:var(--mute)}
+.it .a{font-weight:700}
+.it button{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;padding:0}
+.empty{color:var(--mute);padding:10px 0}
+.save{padding:22px 0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;display:flex;gap:12px;align-items:center;font-size:15px;width:max-content;max-width:calc(100vw - 24px)}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:800;min-height:44px}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <h1>Mes dépenses</h1>
+  <div class="mon"><button id="prev" aria-label="Mois précédent">‹</button><span id="monthLabel"></span><button id="next" aria-label="Mois suivant">›</button></div>
+</header>
+<div class="msg warn" id="fatal" role="alert" hidden></div>
+<div class="msg" id="install" hidden><b>Installe d'abord l'application.</b> Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Ensuite, ouvre-la depuis sa nouvelle icône. Ce que tu notes ici, dans Safari, n'apparaîtra pas dans l'application installée.</div>
+<div class="msg warn" id="remind" hidden><span id="remindTxt"></span><button class="btn main" data-export>Exporter une sauvegarde</button></div>
+<section class="hero">
+  <div>
+    <div class="lab">Reste à dépenser</div>
+    <div class="big num" id="rest">–</div>
+    <div class="bar"><i id="mainBar" style="width:0"></i></div>
+  </div>
+  <div class="side">
+    <div><span>Salaire</span><b class="num" id="sal">–</b></div>
+    <div><span>Dépensé</span><b class="num" id="spent">–</b></div>
+    <div><span>Dépenses notées</span><b class="num" id="count">0</b></div>
+  </div>
+</section>
+<section class="add">
+  <h2>Ajouter une dépense</h2>
+  <form id="form" novalidate>
+    <div class="row">
+      <label>Montant (FCFA)<input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="err"></label>
+      <label>Date<input id="date" type="date"></label>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Catégorie"></div>
+    <label>Description<input id="desc" autocomplete="off" maxlength="120" placeholder="Ex. crédit Orange, pain, taxi…"></label>
+    <div class="err" id="err" aria-live="polite"></div>
+    <button class="go" type="submit">Ajouter</button>
+  </form>
+  <div class="note" id="status">Chargement…</div>
+</section>
+<section class="cats">
+  <div class="hd"><h2>Par catégorie</h2><button class="btn" id="editBudget">Modifier le budget</button></div>
+  <div id="catList"></div>
+</section>
+<section class="list">
+  <h2>Dépenses du mois</h2>
+  <div id="items"></div>
+  <div class="acts"><button class="btn" id="copy">Copier le mois (pour Excel)</button></div>
+</section>
+<section class="save">
+  <h2>Sauvegarde</h2>
+  <div id="lastSave"></div>
+  <div class="acts">
+    <button class="btn main" data-export>Exporter une sauvegarde</button>
+    <button class="btn" id="importBtn">Importer une sauvegarde</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="note">Tes dépenses sont seulement sur ce téléphone. Enregistre le fichier dans Fichiers, puis iCloud Drive.</div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="undo">Annuler</button></div>
+
+<script>
+'use strict';
+const CATS=[["loyer","Loyer",15000],["dejeuner","Déjeuner (la dame)",20000],["epargne","Épargne",50000],["electricite","Électricité",5000],["petitdej","Petit-déjeuner",15000],["diner","Dîner",15000],["ravitaillement","Ravitaillement",15000],["credit","Crédit, internet",10000],["transport","Transport",10000],["parents","Parents",30000],["copine","Copine",10000],["abonnements","Abonnements",25300],["ceremonies","Cérémonies, imprévus",20000],["perso","Dépenses perso",32700]];
+const $=i=>document.getElementById(i);
+const fmt=n=>Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// « 1 500 », « 1.500 » et « 1500,50 » donnent 1500
+const toInt=s=>parseInt(String(s).trim().replace(/[.,]\d{1,2}$/,'').replace(/\D/g,''),10)||0;
+
+/* ---------- Stockage sur le téléphone (IndexedDB) ---------- */
+let conn=null;
+const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('mes-depenses',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{conn=r.result;conn.onclose=()=>{conn=null};conn.onversionchange=()=>{conn.close();conn=null};ok(conn)};
+  r.onerror=()=>no(r.error)});
+async function tx(mode,fn){for(let i=0;;i++){try{const d=conn||await openDb();
+  return await new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
+  catch(e){conn=null;if(i)throw e}}} // iOS ferme parfois la base en arrière-plan : on réessaie une fois
+
+const fresh=()=>({salary:258000,cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
+let st=fresh(),ready=false,view=today().slice(0,7),cat='perso',draft=null,undoFn=null,tt,shownDay=today();
+const catName=k=>st.cats.find(c=>c.id===k)?.name||st.oldCats[k]||k;
+
+async function commit(next){
+  if(!ready)return false;
+  try{await tx('readwrite',s=>s.put(next,'state'))}catch(e){fail('Pas enregistré : le téléphone a refusé l\'écriture. Ferme l\'application, rouvre-la et réessaie.');return false}
+  $('fatal').hidden=true;st=next;render();return true}
+function fail(m){$('fatal').textContent=m;$('fatal').hidden=false;scrollTo(0,0)}
+function toast(m,undo){$('toastMsg').textContent=m;undoFn=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},6000)}
+$('undo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').hidden=true;f&&f()};
+
+/* ---------- Affichage ---------- */
+const monthItems=()=>st.items.filter(i=>i.date.slice(0,7)===view);
+const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
+function renderChips(){
+  if(!st.cats.some(c=>c.id===cat))cat=(st.cats.find(c=>c.id==='perso')||st.cats[0]).id;
+  $('chips').innerHTML=st.cats.map(c=>`<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id===cat}">${esc(c.name)}</button>`).join('')}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.k;for(const x of $('chips').children)x.setAttribute('aria-pressed',x===b)};
+function renderCats(){
+  $('editBudget').hidden=!!draft;
+  if(draft){
+    $('catList').innerHTML=`<div class="ed"><b>Salaire</b><input class="num" data-sal inputmode="numeric" aria-label="Salaire" value="${draft.salary}"><span></span></div>`
+      +draft.cats.map((c,i)=>`<div class="ed"><input data-n="${i}" aria-label="Nom de la catégorie" maxlength="40" value="${esc(c.name)}" placeholder="Nom"><input class="num" data-b="${i}" inputmode="numeric" aria-label="Budget ${esc(c.name)}" value="${c.budget}"><button data-x="${i}" aria-label="Supprimer ${esc(c.name)}">×</button></div>`).join('')
+      +`<div class="note" id="edSum"></div><div class="acts"><button class="btn" id="addCat">+ Ajouter une catégorie</button></div><div class="acts"><button class="btn main" id="okBudget">Enregistrer</button><button class="btn" id="noBudget">Annuler</button></div>`;
+    edSum();return}
+  const by={};for(const i of monthItems())by[i.cat]=(by[i.cat]||0)+(+i.amount||0);
+  const rows=st.cats.concat(Object.keys(by).filter(k=>!st.cats.some(c=>c.id===k)).map(k=>({id:k,name:catName(k),budget:0})));
+  $('catList').innerHTML=rows.map(c=>{const b=c.budget,s=by[c.id]||0,over=s>b;
+    return`<div class="cat"><span class="n">${esc(c.name)}</span><span class="v num${over?' over':''}">${fmt(s)} / ${fmt(b)}</span><div class="bar"><i class="${over?'over':''}" style="width:${b?Math.min(100,s/b*100):(s?100:0)}%"></i></div></div>`}).join('')}
+function edSum(){const t=draft.cats.reduce((s,c)=>s+c.budget,0),d=draft.salary-t;$('edSum').textContent=`Total des catégories : ${fmt(t)} FCFA. `+(d<0?`C'est ${fmt(-d)} de plus que le salaire.`:`Il reste ${fmt(d)} à répartir.`)}
+function render(){
+  const [y,m]=view.split('-').map(Number);$('monthLabel').textContent=MONTHS[m-1]+' '+y;
+  const mi=monthItems(),spent=sum(mi),left=st.salary-spent;
+  $('sal').textContent=fmt(st.salary);$('spent').textContent=fmt(spent);$('count').textContent=mi.length;
+  $('rest').innerHTML=esc(fmt(left))+'<small>FCFA</small>';$('rest').style.color=left<0?'var(--redtxt)':'';
+  $('mainBar').style.width=(st.salary?Math.min(100,spent/st.salary*100):spent?100:0)+'%';$('mainBar').className=left<0?'over':'';
+  renderChips();renderCats();
+  const days={};for(const i of mi.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)))(days[i.date]=days[i.date]||[]).push(i);
+  $('items').innerHTML=Object.keys(days).map(d=>{const dt=new Date(d+'T12:00');
+    return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${fmt(sum(days[d]))}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num">${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Aucune dépense notée ce mois-ci.</div>';
+  renderSave()}
+function renderSave(){
+  const t=+localStorage.getItem('depenses.lastBackup')||0,days=Math.floor((Date.now()-t)/864e5);
+  $('lastSave').textContent=t?'Dernière sauvegarde : '+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Aucune sauvegarde pour l\'instant.';
+  const show=st.items.length>0&&(!t||days>7);$('remind').hidden=!show;
+  $('remindTxt').textContent=t?`Ta dernière sauvegarde date de ${days} jours.`:'Tu n\'as pas encore fait de sauvegarde.'}
+
+/* ---------- Actions ---------- */
+const shift=n=>{let [y,m]=view.split('-').map(Number);const d=new Date(y,m-1+n,1);view=d.getFullYear()+'-'+pad(d.getMonth()+1);render()};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+$('amount').oninput=()=>{$('err').textContent=''};
+let busy=false;
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
+  const a=toInt($('amount').value);
+  if(!a){$('err').textContent='Écris un montant d\'abord.';$('amount').focus();return}
+  const date=$('date').value||today();busy=true;
+  const old=view;view=date.slice(0,7);
+  const ok=await commit({...st,items:st.items.concat({id:newId('e'),date,amount:a,cat,desc:$('desc').value.trim(),ts:Date.now()})});busy=false;
+  if(!ok){view=old;$('err').textContent='Pas enregistré. Réessaie.';return}
+  $('amount').value='';$('desc').value='';$('date').value=today();document.activeElement?.blur();toast(fmt(a)+' ajouté · '+catName(cat))};
+$('items').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  const it=st.items.find(i=>i.id===b.dataset.del);if(!it)return;
+  if(await commit({...st,items:st.items.filter(i=>i!==it)}))toast(fmt(it.amount)+' supprimé',()=>commit({...st,items:st.items.concat(it)}))};
+$('editBudget').onclick=()=>{draft={salary:st.salary,cats:st.cats.map(c=>({...c}))};renderCats()};
+$('catList').oninput=e=>{const d=e.target.dataset;if(!draft)return;
+  if('sal'in d)draft.salary=toInt(e.target.value);else if(d.n)draft.cats[d.n].name=e.target.value;else if(d.b)draft.cats[d.b].budget=toInt(e.target.value);edSum()};
+$('catList').onclick=async e=>{const b=e.target.closest('button');if(!b||!draft)return;
+  if(b.dataset.x){const c=draft.cats[b.dataset.x];
+    if(draft.cats.length<2)return toast('Garde au moins une catégorie.');
+    const n=st.items.filter(i=>i.cat===c.id).length;
+    if(n&&!confirm(`Supprimer « ${c.name} » ? Ses ${n} dépense(s) restent dans la liste.`))return;
+    draft.cats.splice(b.dataset.x,1);renderCats()}
+  else if(b.id==='addCat'){draft.cats.push({id:newId('c'),name:'',budget:0});renderCats();$('catList').querySelector(`[data-n="${draft.cats.length-1}"]`).focus()}
+  else if(b.id==='noBudget'){draft=null;renderCats()}
+  else if(b.id==='okBudget'){
+    const cats=draft.cats.map(c=>({...c,name:c.name.trim()}));
+    if(cats.some(c=>!c.name))return toast('Donne un nom à chaque catégorie.');
+    const oldCats={...st.oldCats};for(const c of st.cats)if(!cats.some(x=>x.id===c.id))oldCats[c.id]=c.name;
+    const keep=draft;draft=null;if(!await commit({...st,salary:keep.salary,cats,oldCats})){draft=keep;renderCats()}else toast('Budget enregistré')}};
+$('copy').onclick=async()=>{
+  const rows=[['Date','Description','Catégorie','Montant']].concat(monthItems().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date.split('-').reverse().join('/'),(i.desc||'').replace(/\s/g,' '),catName(i.cat),i.amount]));
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('Mois copié. Colle-le dans Excel.')}catch(x){toast('Copie impossible ici.')}};
+
+/* ---------- Sauvegarde ---------- */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function giveFile(name,type,text){
+  const f=new File([text],name,{type});
+  if(isIOS&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
+async function exportAll(){if(!ready)return;
+  if(await giveFile(`depenses-${today()}.json`,'application/json',JSON.stringify({format:'mes-depenses-v1',exportedOn:today(),...st},null,1))){localStorage.setItem('depenses.lastBackup',Date.now());renderSave();toast('Sauvegarde créée')}}
+for(const b of document.querySelectorAll('[data-export]'))b.onclick=exportAll;
+$('importBtn').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){return toast('Ce fichier n\'est pas une sauvegarde lisible.')}
+  if(d?.format!=='mes-depenses-v1'||!Array.isArray(d.items)||!Array.isArray(d.cats)||!d.cats.length)return toast('Ce fichier n\'est pas une sauvegarde de Mes dépenses.');
+  const next={salary:+d.salary||0,cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
+    items:d.items.filter(i=>i&&/^\d{4}-\d\d-\d\d$/.test(i.date)).map(i=>({id:String(i.id),date:i.date,amount:+i.amount||0,cat:String(i.cat),desc:String(i.desc||''),ts:+i.ts||0}))};
+  if(st.items.length&&!confirm(`Remplacer les ${st.items.length} dépense(s) du téléphone par les ${next.items.length} dépense(s) du fichier ?`))return;
+  const prev=st;draft=null;if(await commit(next))toast(next.items.length+' dépense(s) importée(s)',()=>commit(prev))};
+
+/* ---------- Démarrage ---------- */
+async function load(){
+  try{const s=await tx('readonly',s=>s.get('state'));if(s)st=s;ready=true;$('fatal').hidden=true;$('status').textContent='Enregistré automatiquement sur ce téléphone.'}
+  catch(e){ready=false;$('status').textContent='';fail('Impossible de lire tes dépenses. Ferme complètement l\'application puis rouvre-la.')}
+  render()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+  if(today()!==shownDay){if($('date').value===shownDay)$('date').value=today();if(view===shownDay.slice(0,7))view=today().slice(0,7);shownDay=today()}
+  if(!draft)load()});
+$('date').value=today();load();
+$('install').hidden=!(isIOS&&!navigator.standalone);
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
