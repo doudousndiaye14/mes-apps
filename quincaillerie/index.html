@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestion quincaillerie</title>
+<meta name="description" content="Stock, ventes et crédits clients d'une quincaillerie, même sans connexion.">
+<meta name="theme-color" content="#173F5F">
+<meta name="apple-mobile-web-app-title" content="Quincaillerie">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="tete"></header>
+<main id="vue" tabindex="-1"><p class="vide">Ouverture…</p></main>
+<nav id="menu" aria-label="Menu principal"></nav>
+<dialog id="fenetre"></dialog>
+<dialog id="question"></dialog>
+<div id="message" role="status" aria-live="polite"></div>
+<div id="impression" aria-hidden="true"></div>
+<input type="file" id="fichier" accept=".json,application/json" hidden>
+<noscript>Activez JavaScript pour utiliser l'application.</noscript>
+<script src="logique.js"></script>
+<script src="stockage.js"></script>
+<script src="exemple.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
