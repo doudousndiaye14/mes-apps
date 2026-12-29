@@ -85,7 +85,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; } legend { font-weight: 600;
 .art-champs { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 8px; } .art-champs label { margin: 0 0 6px; font-weight: 400; font-size: 14px; color: var(--gris); } .art-champs :is(input, select) { color: var(--encre); padding-inline: 8px; }
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; font-weight: 600; } .total strong { font-size: 28px; line-height: 1; }
 .reste { font-weight: 700; font-size: 19px; min-height: 26px; margin: 0; }
-.barre-panier { position: fixed; inset: auto 0 calc(67px + env(safe-area-inset-bottom)); background: var(--ruban); border: 0; min-height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; z-index: 4; color: var(--encre); }
+.barre-panier { position: fixed; inset: auto 0 calc(58px + env(safe-area-inset-bottom)); background: var(--ruban); border: 0; min-height: 62px; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; z-index: 4; color: var(--encre); }
 .barre-panier span:nth-child(2) { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 dialog { border: 0; padding: 0; color: inherit; background: var(--blanc); width: min(560px, 100vw); max-width: none; max-height: 92dvh; border-radius: 6px; overscroll-behavior: contain; }
@@ -130,3 +130,13 @@ dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { @page { margin: 6mm; } body { background: #fff; } body > :not(#impression) { display: none !important; } #impression { display: block; max-width: 80mm; margin: auto; } .recu { border: 0; padding: 0; } }
+
+/* Articles choisis : même jaune que la barre du panier. */
+.pastille { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--ruban); color: var(--encre); font-weight: 700; font-size: 15px; line-height: 1; white-space: nowrap; animation: pastille .18s ease-out; }
+@keyframes pastille { from { transform: scale(.6); } 60% { transform: scale(1.15); } }
+.nom-choix { display: flex; align-items: center; gap: 8px; min-height: 26px; } .nom-choix strong { min-width: 0; } .nom-choix .pastille { flex: none; }
+.lignes .choisi { background: #FFF6D6; box-shadow: inset 5px 0 0 var(--ruban); } .choisi .ligne:hover { background: #FFF0BD; } .choisi .ligne:active { background: #FFE796; }
+.ligne .detail-choix { color: var(--encre); font-weight: 600; }
+.icone { position: relative; display: block; height: 24px; } .icone .pastille { position: absolute; left: 14px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 13px; box-shadow: 0 0 0 2px var(--blanc); }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { .pastille { animation: none; } }

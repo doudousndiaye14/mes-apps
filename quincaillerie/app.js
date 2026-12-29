@@ -75,7 +75,8 @@
     $('#tete').innerHTML = `<div class="enseigne">${esc(r.nom || 'Ma quincaillerie')}</div>
       ${E.vendeur ? '<button data-a="deverrouiller">Mode vendeur : déverrouiller</button>' : `${r.code ? '<button data-a="verrouiller">Passer en mode vendeur</button>' : ''}<button data-a="reglages">Réglages</button>`}`;
     const vues = Object.keys(VUES).filter((v) => !(E.vendeur && v === 'bilan'));
-    $('#menu').innerHTML = vues.map((v) => `<button data-a="vue" data-v="${v}"${v === E.vue ? ' aria-current="page"' : ''}>${icone(v)}<span>${VUES[v]}</span></button>`).join('');
+    $('#menu').innerHTML = vues.map((v) => `<button data-a="vue" data-v="${v}"${v === E.vue ? ' aria-current="page"' : ''}><span class="icone">${icone(v)}</span><span>${VUES[v]}</span></button>`).join('');
+    marquer();
   };
   const rendre = () => {
     cadre();
@@ -113,13 +114,47 @@
     const ps = filtrer();
     if (!ps.length) return '<p class="vide">Aucun produit ne correspond.</p>';
     return `<ul class="lignes">${ps.map((p) => `<li><button class="ligne" data-a="ajouter" data-id="${p.id}">
-      <span class="grand"><strong>${esc(p.nom)}</strong><small class="${L.etat(p)}">${p.stock <= 0 ? 'Rupture' : 'Reste ' + L.qteUnite(p.stock, esc(p.unites[0].nom))}</small></span>
+      <span class="grand"><span class="nom-choix"><strong>${esc(p.nom)}</strong></span><small class="${L.etat(p)}">${p.stock <= 0 ? 'Rupture' : 'Reste ' + L.qteUnite(p.stock, esc(p.unites[0].nom))}</small></span>
       <span class="prix">${L.argent(L.prixUnite(p.unites[0], E.tarif))}<small>par ${esc(p.unites[0].nom)}</small></span></button></li>`).join('')}</ul>`;
+  };
+  // Pastilles : quantité choisie sur chaque produit, nombre d'articles sur l'icône « Vendre ».
+  // On modifie seulement ce qui change, sans redessiner la liste, pour garder la position et le focus.
+  const poserPastille = (zone, texte, lu) => {
+    let b = $('.pastille', zone);
+    if (!texte) { b?.remove(); return; }
+    if (b && b.dataset.n === texte) return;
+    b?.remove();
+    b = document.createElement('span'); b.className = 'pastille'; b.dataset.n = texte;
+    b.innerHTML = `<span aria-hidden="true">${esc(texte)}</span><span class="lu">, ${esc(lu)}</span>`;
+    zone.append(b);
+  };
+  const nombreCourt = (n) => (n > 999 ? '999+' : L.qte(n));
+  const marquer = () => {
+    const choix = new Map();
+    for (const l of E.panier) choix.set(l.produitId, [...(choix.get(l.produitId) || []), l]);
+    for (const b of $$('#liste [data-a=ajouter]')) {
+      const ls = choix.get(b.dataset.id), li = b.parentElement;
+      li.classList.toggle('choisi', !!ls);
+      // Plusieurs unités pour un même produit (2 cartons et 3 kg) : la pastille donne le total en unité de base.
+      const meme = ls && ls.every((l) => l.uniteId === ls[0].uniteId);
+      const n = ls && (meme ? ls.reduce((s, l) => s + l.qte, 0) : ls.reduce((s, l) => s + l.qte * l.facteur, 0));
+      const detail = ls ? ls.map((l) => L.qteUnite(l.qte, l.unite)).join(' + ') : '';
+      poserPastille($('.nom-choix', b), ls ? nombreCourt(n) : '', detail + ' au panier');
+      // L'unité est précisée quand ce n'est pas celle du prix affiché.
+      let d = $('.detail-choix', b);
+      if (ls && ls.some((l) => l.unite !== l.base)) {
+        if (!d) { d = document.createElement('small'); d.className = 'detail-choix'; d.setAttribute('aria-hidden', 'true'); $('.grand', b).append(d); }
+        d.textContent = 'Au panier : ' + detail;
+      } else d?.remove();
+    }
+    const menu = $('#menu [data-v=vendre] .icone'), n = E.panier.length;
+    if (menu) poserPastille(menu, n ? nombreCourt(n) : '', n + ' ' + L.pluriel('article', n) + ' au panier');
   };
   const manques = () => [...L.besoins(E.panier)].map(([id, q]) => [produit(id), q]).filter(([p, q]) => p && q > p.stock);
   const panier = () => {
     const z = $('#panier'); if (!z) return;
     E.panier = E.panier.filter((l) => produit(l.produitId));
+    marquer();
     const total = L.sousTotal(E.panier), n = E.panier.length;
     $('#barre').hidden = !n || E.panierOuvert;
     $('#barre').innerHTML = `<span>${n} ${L.pluriel('article', n)}</span><span>Voir le panier</span><strong>${L.argent(total)}</strong>`;
@@ -571,7 +606,7 @@
   document.addEventListener('submit', (e) => { e.preventDefault(); F[e.target.dataset.f](e.target); });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (t.id === 'recherche') { E.cherche = t.value; const l = $('#liste'); l.innerHTML = { vendre: listeVendre, stock: listeStock, clients: listeClients, ventes: listeVentes }[E.vue](); }
+    if (t.id === 'recherche') { E.cherche = t.value; const l = $('#liste'); l.innerHTML = { vendre: listeVendre, stock: listeStock, clients: listeClients, ventes: listeVentes }[E.vue](); marquer(); }
     else if (t.dataset.p) ecartInventaire(t);
     else if (t.closest('form[data-f=vente]')) calculVente(e);
   });
