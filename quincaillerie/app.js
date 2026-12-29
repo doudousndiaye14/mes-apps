@@ -188,12 +188,13 @@
     const st = L.sousTotal(E.panier);
     ouvrir('Encaisser', `<form data-f="vente" data-st="${st}">
       <div class="total"><span>À payer</span><strong id="apayer">${L.argent(st)}</strong></div>
-      <label>Remise (F)<input name="remise" inputmode="numeric" value="0"></label>
       <label>Client<select name="client">${option('', 'Client de passage', '')}${D.clients.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((c) => option(c.id, c.nom, '')).join('')}${option('+', 'Nouveau client…', '')}</select></label>
       <div id="nouveau" class="deux" hidden><label>Nom du client<input name="nom" autocomplete="off"></label><label>Téléphone<input name="tel" inputmode="tel" autocomplete="off"></label></div>
       <fieldset><legend>Mode de paiement</legend><div class="modes">${MODES.map((x, i) => `<label><input type="radio" name="mode" value="${x}"${i ? '' : ' checked'}><span>${x}</span></label>`).join('')}</div></fieldset>
-      <label>Montant reçu (F)<input name="recu" inputmode="numeric" value="${st}"></label>
-      <p id="reste" class="reste" aria-live="polite"></p>
+      <label><span id="titre-recu">Le client donne (F)</span><input name="recu" inputmode="numeric" autocomplete="off" value="${st}"></label>
+      <div id="billets" class="billets"></div>
+      <div id="reste" class="rendu" aria-live="polite"></div>
+      <details class="reduction"><summary>Faire une réduction sur le prix</summary><label>Réduction (F)<input name="remise" inputmode="numeric" autocomplete="off" value="0"></label></details>
       <button class="principal large">Valider la vente</button></form>`);
     calculVente();
   };
@@ -206,17 +207,24 @@
     const f = $('form[data-f=vente]');
     if (e && e.target.name === 'recu') f.dataset.touche = '1';
     let v = lireVente();
-    // Tant que le montant reçu n'a pas été modifié, il suit le total.
-    if (!f.dataset.touche && v.total >= 0) { f.recu.value = v.total; v = lireVente(); }
+    const especes = v.mode === 'Espèces';
+    // Tant que le montant reçu n'a pas été modifié, il suit le total. Wave et Orange Money ne rendent pas la monnaie.
+    if (v.total >= 0 && (!f.dataset.touche || (e && e.target.name === 'mode' && !especes && v.recu > v.total))) { f.recu.value = v.total; v = lireVente(); }
     $('#nouveau').hidden = v.client !== '+';
     $('#apayer').textContent = Number.isFinite(v.total) ? L.argent(v.total) : '…';
     const d = v.recu - v.total;
-    $('#reste').textContent = !Number.isFinite(d) ? '' : d > 0 ? 'Monnaie à rendre : ' + L.argent(d) : d < 0 ? 'Reste à crédit : ' + L.argent(-d) : '';
+    $('#titre-recu').textContent = especes ? 'Le client donne (F)' : 'Montant payé (F)';
+    const z = $('#reste'), [etat, mot, somme] = !Number.isFinite(d) ? ['', 'Écrivez le montant en chiffres', '']
+      : d > 0 ? (especes ? ['monnaie', 'À rendre au client', L.argent(d)] : ['credit', 'Trop payé', L.argent(d)])
+      : d < 0 ? ['credit', 'Reste à crédit', L.argent(-d)] : ['', especes ? 'Compte juste, rien à rendre' : 'Payé en entier', ''];
+    z.className = 'rendu ' + etat; z.innerHTML = `<span>${mot}</span><strong>${somme}</strong>`;
+    $('#billets').innerHTML = especes && v.total > 0 ? [v.total, ...L.billets(v.total)].map((x, i) => `<button type="button" data-a="billet" data-v="${x}" aria-pressed="${x === v.recu}">${i ? L.argent(x) : 'Compte juste'}</button>`).join('') : '';
   };
   const validerVente = async () => {
     const v = lireVente();
-    if (!(v.remise >= 0) || v.remise > v.st) return dire('La remise doit être comprise entre 0 et ' + L.argent(v.st) + '.', true);
+    if (!(v.remise >= 0) || v.remise > v.st) return dire('La réduction doit être comprise entre 0 et ' + L.argent(v.st) + '.', true);
     if (!(v.recu >= 0)) return dire('Indiquez le montant reçu, 0 si le client ne paie rien.', true);
+    if (v.recu > v.total && v.mode !== 'Espèces') return dire(`Le montant ${v.mode} ne peut pas dépasser ${L.argent(v.total)}.`, true);
     if (v.recu < v.total && !v.client) return dire('Choisissez un client pour vendre à crédit.', true);
     if (v.client === '+' && !v.nom.trim()) return dire('Indiquez le nom du client.', true);
     const ajouts = { produits: [], mouvements: [], ventes: [], paiements: [], clients: [] };
@@ -224,7 +232,7 @@
     if (v.client === '+') { clientId = L.id(); ajouts.clients.push({ id: clientId, nom: v.nom.trim(), tel: v.tel.trim(), metier: '' }); }
     const no = D.ventes.reduce((m, x) => Math.max(m, x.no), 0) + 1, montant = Math.min(v.recu, v.total);
     const vente = {
-      id: L.id(), no, ts: Date.now(), clientId, remise: v.remise, total: v.total, recu: montant, annulee: false,
+      id: L.id(), no, ts: Date.now(), clientId, remise: v.remise, total: v.total, recu: montant, donne: v.recu, annulee: false,
       lignes: E.panier.map((l) => ({ produitId: l.produitId, nom: l.nom, base: l.base, unite: l.unite, facteur: l.facteur, qte: l.qte, prix: l.prix, cout: produit(l.produitId).cout })),
     };
     ajouts.ventes.push(vente);
@@ -245,9 +253,10 @@
     return `<div class="recu"><h3>${esc(r.nom || 'Ma quincaillerie')}</h3>${r.adresse ? `<p>${esc(r.adresse)}</p>` : ''}${r.tel ? `<p>Tél. ${esc(r.tel)}</p>` : ''}
       <p class="recu-no">Reçu n° ${v.no}, le ${dateCourte(v.ts)}${c ? `<br>Client : ${esc(c.nom)}` : ''}</p>
       <table>${v.lignes.map((l) => `<tr><td>${esc(l.nom)}<br><small>${L.qteUnite(l.qte, esc(l.unite))} à ${L.argent(l.prix)}</small></td><td>${L.argent(L.totalLigne(l))}</td></tr>`).join('')}
-      ${v.remise ? `<tr class="trait"><td>Sous-total</td><td>${L.argent(st)}</td></tr><tr><td>Remise</td><td>−${L.argent(v.remise)}</td></tr>` : ''}
+      ${v.remise ? `<tr class="trait"><td>Sous-total</td><td>${L.argent(st)}</td></tr><tr><td>Réduction</td><td>−${L.argent(v.remise)}</td></tr>` : ''}
       <tr class="trait fort"><td>Total</td><td>${L.argent(v.total)}</td></tr>
       <tr><td>Payé${p ? ' (' + esc(p.mode) + ')' : ''}</td><td>${L.argent(v.recu)}</td></tr>
+      ${v.donne > v.recu ? `<tr><td>Donné par le client</td><td>${L.argent(v.donne)}</td></tr><tr><td>Rendu</td><td>${L.argent(v.donne - v.recu)}</td></tr>` : ''}
       ${v.total > v.recu ? `<tr class="fort"><td>Reste à payer</td><td>${L.argent(v.total - v.recu)}</td></tr>` : ''}</table>
       ${v.annulee ? '<p class="alerte">Vente annulée</p>' : ''}<p>${esc(r.pied)}</p></div>`;
   };
@@ -255,12 +264,13 @@
     const r = reglages();
     return [r.nom || 'Ma quincaillerie', `Reçu n° ${v.no}, le ${dateCourte(v.ts)}`, '',
       ...v.lignes.map((l) => `${l.nom} : ${L.qteUnite(l.qte, l.unite)} x ${L.argent(l.prix)} = ${L.argent(L.totalLigne(l))}`), '',
-      v.remise ? 'Remise : ' + L.argent(v.remise) : null, 'Total : ' + L.argent(v.total), 'Payé : ' + L.argent(v.recu),
+      v.remise ? 'Réduction : ' + L.argent(v.remise) : null, 'Total : ' + L.argent(v.total), 'Payé : ' + L.argent(v.recu),
+      v.donne > v.recu ? `Donné : ${L.argent(v.donne)}, rendu : ${L.argent(v.donne - v.recu)}` : null,
       v.total > v.recu ? 'Reste à payer : ' + L.argent(v.total - v.recu) : null, r.pied].filter((x) => x !== null).join('\n').replace(/\u00a0/g, ' ');
   };
   const recu = (id, monnaie = 0) => {
     const v = D.ventes.find((x) => x.id === id);
-    ouvrir('Reçu n° ' + v.no, `${monnaie > 0 ? `<p class="reste">Monnaie à rendre : ${L.argent(monnaie)}</p>` : ''}${recuHTML(v)}
+    ouvrir('Reçu n° ' + v.no, `${monnaie > 0 ? `<div class="rendu monnaie"><span>À rendre au client</span><strong>${L.argent(monnaie)}</strong></div>` : ''}${recuHTML(v)}
       <div class="boutons"><button class="principal" data-a="imprimer" data-id="${id}">Imprimer</button><button class="secondaire" data-a="whatsapp" data-id="${id}">Envoyer par WhatsApp</button></div>
       ${!E.vendeur && !v.annulee ? `<button class="lien rouge" data-a="annuler-vente" data-id="${id}">Annuler cette vente</button>` : ''}`);
   };
@@ -562,6 +572,7 @@
     'vider-panier': () => { E.panier = []; E.panierOuvert = false; rendre(); },
     tarif: (b) => { E.tarif = b.dataset.v; E.panier.forEach((l) => poserUnite(l, produit(l.produitId).unites.find((u) => u.id === l.uniteId))); listes(); },
     retirer: (b) => { E.panier.splice(b.dataset.i, 1); if (!E.panier.length && E.panierOuvert) { E.panierOuvert = false; rendre(); } else panier(); },
+    billet: (b) => { const f = $('form[data-f=vente]'), v = b.dataset.v; f.recu.value = v; f.dataset.touche = '1'; calculVente(); $(`#billets [data-v="${v}"]`)?.focus(); },
     encaisser, recu: (b) => recu(b.dataset.id),
     imprimer: (b) => { $('#impression').innerHTML = recuHTML(D.ventes.find((v) => v.id === b.dataset.id)); print(); },
     whatsapp: (b) => { const v = D.ventes.find((x) => x.id === b.dataset.id); whatsapp(client(v.clientId)?.tel, recuTexte(v)); },
@@ -610,6 +621,8 @@
     else if (t.dataset.p) ecartInventaire(t);
     else if (t.closest('form[data-f=vente]')) calculVente(e);
   });
+  // Toucher un montant le sélectionne : on tape le nouveau sans effacer l'ancien.
+  document.addEventListener('focusin', (e) => { const t = e.target; if (t.matches('form[data-f=vente] :is([name=recu], [name=remise])')) setTimeout(() => { if (document.activeElement === t) t.setSelectionRange(0, t.value.length); }, 0); });
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'categorie') { E.categorie = t.value; listes(); }

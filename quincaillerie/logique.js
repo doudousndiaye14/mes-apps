@@ -44,6 +44,11 @@
   L.totalLigne = (l) => Math.round(l.qte * l.prix);
   L.sousTotal = (lignes) => lignes.reduce((s, l) => s + L.totalLigne(l), 0);
 
+  // Sommes qu'un client donne souvent en espèces : 12 000 F se paie avec 15 000 ou 20 000.
+  L.billets = (total) => (total > 0
+    ? [...new Set([500, 1000, 2000, 5000, 10000].map((b) => Math.ceil(total / b) * b))].filter((x) => x > total).sort((a, b) => a - b).slice(0, 3)
+    : []);
+
   // Quantité demandée par produit, toutes unités confondues.
   L.besoins = (lignes) => {
     const m = new Map();

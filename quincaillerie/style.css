@@ -84,7 +84,6 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; } legend { font-weight: 600;
 .art-tete, .art-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .art-champs { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 8px; } .art-champs label { margin: 0 0 6px; font-weight: 400; font-size: 14px; color: var(--gris); } .art-champs :is(input, select) { color: var(--encre); padding-inline: 8px; }
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; font-weight: 600; } .total strong { font-size: 28px; line-height: 1; }
-.reste { font-weight: 700; font-size: 19px; min-height: 26px; margin: 0; }
 .barre-panier { position: fixed; inset: auto 0 calc(58px + env(safe-area-inset-bottom)); background: var(--ruban); border: 0; min-height: 62px; display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; z-index: 4; color: var(--encre); }
 .barre-panier span:nth-child(2) { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -140,3 +139,10 @@ dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 
 .icone { position: relative; display: block; height: 24px; } .icone .pastille { position: absolute; left: 14px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 13px; box-shadow: 0 0 0 2px var(--blanc); }
 .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: reduce) { .pastille { animation: none; } }
+
+/* Encaissement : la somme à rendre doit se lire d'un coup d'œil. */
+.rendu { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 14px; margin: 0 0 14px; background: var(--tole); font-weight: 600; } .rendu strong { font-size: 32px; line-height: 1; white-space: nowrap; }
+.rendu.monnaie { background: var(--ruban); } .rendu.credit { background: #F6E3DE; color: var(--rouille); }
+.billets { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; margin: -4px 0 12px; } .billets:empty { display: none; }
+.billets button { min-height: 46px; padding: 4px 6px; border: 1px solid #84959E; border-radius: 4px; background: var(--blanc); font-weight: 600; white-space: nowrap; } .billets [aria-pressed=true] { background: var(--bleu-clair); border: 2px solid var(--bleu); color: var(--bleu); }
+.reduction { margin-bottom: 0; }
