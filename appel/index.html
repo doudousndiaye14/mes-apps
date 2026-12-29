@@ -433,9 +433,11 @@ function vSet(){const t=+localStorage.getItem('appel.lastBackup')||0;
   <h3>Année scolaire</h3><label class="f">Compter à partir du<input type="date" data-c="debut" value="${debut()}"></label><label class="f">Un jour de la première semaine A<input type="date" data-c="weekA" value="${weekA()}"></label>
   <h3>Vacances</h3><button class="btn wide" data-a="vac">Mes vacances${vacs().length?` (${vacs().length})`:''}</button>
   <h3>Classes</h3>${cids().map(c=>`<div class="li"><b>${esc(cname(c))}</b><div class="acts two"><button class="btn" data-a="ssched" data-v="${esc(c)}">Horaires</button><button class="btn" data-a="sless" data-v="${esc(c)}">Leçons</button><button class="btn" data-a="sname" data-v="${esc(c)}">Nom</button></div></div>`).join('')}<div class="acts"><button class="btn" data-a="sname" data-v="">+ Ajouter une classe</button></div>`)}
-function vVac(){const e=F.v,l=vacs();sheet('Mes vacances',`<p class="mute">Pendant ces jours, aucun cours n'est prévu dans toutes tes classes et rien n'est à rattraper. Tes appels déjà faits sont gardés.</p>
-  ${l.map(v=>`<div class="li"><b>${esc(v.name||'Vacances')}</b><br><span class="mute">${esc(vacTxt(v))}</span><div class="acts two"><button class="btn" data-a="vacedit" data-v="${esc(v.id)}">Modifier</button><button class="btn bad" data-a="vacdel" data-v="${esc(v.id)}">Supprimer</button></div></div>`).join('')}
-  <h3>${e.id?'Modifier ces vacances':'Ajouter des vacances'}</h3><label class="f">Nom (facultatif)<input id="vN" maxlength="40" autocomplete="off" placeholder="Ex. Noël" value="${esc(e.name)}"></label><div class="g2"><label class="f">Premier jour<input type="date" id="vF" value="${esc(e.from)}"></label><label class="f">Dernier jour<input type="date" id="vT" value="${esc(e.to)}"></label></div><p class="mute">Pour un seul jour, mets deux fois la même date.</p><button class="btn main wide big" data-a="vacsave">Enregistrer</button>`)}
+function vVac(){sheet('Mes vacances',`<p class="mute">Pendant ces jours, aucun cours n'est prévu dans toutes tes classes et rien n'est à rattraper. Tes appels déjà faits sont gardés.</p>
+  ${vacs().map(v=>`<div class="li"><b>${esc(v.name||'Vacances')}</b><br><span class="mute">${esc(vacTxt(v))}</span><div class="acts two"><button class="btn" data-a="vacedit" data-v="${esc(v.id)}">Modifier</button><button class="btn bad" data-a="vacdel" data-v="${esc(v.id)}">Supprimer</button></div></div>`).join('')||'<p>Aucunes vacances notées.</p>'}
+  <button class="btn main wide big" data-a="vacnew">+ Ajouter des vacances</button>`)}
+function vVacForm(){const e=F.v;sheet(e.id?'Modifier les vacances':'Ajouter des vacances',`<label class="f">Nom (facultatif)<input id="vN" maxlength="40" autocomplete="off" placeholder="Ex. Noël" value="${esc(e.name)}"></label><label class="f">Premier jour<input type="date" id="vF" value="${esc(e.from)}"></label><label class="f">Dernier jour<input type="date" id="vT" value="${esc(e.to)}"></label><p class="mute">Pour un seul jour, mets deux fois la même date.</p><button class="btn main wide big" data-a="vacsave">Enregistrer</button><div class="acts"><button class="btn wide" data-a="vac">Annuler</button></div>`);$('sheet').scrollTop=0}
+const vacDirty=()=>F.v&&$('vF')&&($('vF').value!==F.v.from||$('vT').value!==F.v.to||$('vN').value.trim()!==F.v.name);
 const DO=[1,2,3,4,5,6,0];
 function vSched(){sheet('Horaires · '+cname(F.c),`<p class="mute">Si un horaire change en cours d'année, mets une date de fin à l'ancien et ajoute le nouveau avec une date de début. Ainsi, les heures passées restent justes.</p>${F.sl.map((x,i)=>`<div class="slot" data-n="${i}"><div class="g2"><select data-c="sl" data-k="d" aria-label="Jour">${DO.map(d=>opt(d,DAYS[d],x.d)).join('')}</select><select data-c="sl" data-k="alt" aria-label="Fréquence">${opt('','Chaque semaine',x.alt||'')}${opt('A','Semaine A',x.alt)}${opt('B','Semaine B',x.alt)}</select></div><div class="g2"><label class="f">Début<input type="time" data-c="sl" data-k="s" value="${x.s}"></label><label class="f">Fin<input type="time" data-c="sl" data-k="e" value="${x.e}"></label></div><div class="g2"><label class="f">À partir du (facultatif)<input type="date" data-c="sl" data-k="from" value="${x.from||''}"></label><label class="f">Jusqu'au (facultatif)<input type="date" data-c="sl" data-k="to" value="${x.to||''}"></label></div><button class="btn bad" data-a="sldel" data-v="${i}">Supprimer ce créneau</button></div>`).join('')}<div class="acts"><button class="btn" data-a="sladd">+ Ajouter un créneau</button></div><button class="btn main wide big" data-a="slsave">Enregistrer</button>`)}
 function vLess(){sheet('Leçons · '+cname(F.c),`<p class="mute">Une leçon par ligne. Garde les numéros (L1, L2…) : ils relient les leçons à tes séances. Une ligne sans numéro en reçoit un nouveau.</p><textarea id="lT" rows="14">${esc(lessons(F.c).map(l=>l.join(' ')).join('\n'))}</textarea><div class="acts"><button class="btn main wide big" data-a="lsave">Enregistrer</button></div>`)}
@@ -505,12 +507,16 @@ const A={
   paste(){F={txt:''};vPaste()},pgo(){F.txt=$('pT').value;const l=parseList(F.txt);if(!l.length)return toast('Colle d\'abord ta liste.');F.list=l;vPaste()},pback(){F.list=null;vPaste()},
   pok(){const have=new Set(studs(U.cid).filter(o=>o.active).map(o=>fold(full(o)))),l=F.list.filter(x=>!have.has(fold(full(x))));if(l.some(x=>!x.sex))return toast('Choisis F ou G pour chaque élève.');
     if(l.length)addSt(l.map(x=>({...x,grp:x.grp||(grps(U.cid)?'5C':'')})));$('sheet').close();render();banners();toast(l.length+' élève(s) ajouté(s)')},
-  vac(){F={v:{name:'',from:today(),to:''}};vVac()},
-  vacedit(v){F={v:clone(vacs().find(x=>x.id===v))};vVac();$('vN').scrollIntoView({block:'center'})},
+  vac(){F={};vVac()},
+  vacnew(){F={v:{name:'',from:today(),to:''}};vVacForm()},
+  vacedit(v){F={v:clone(vacs().find(x=>x.id===v))};vVacForm()},
   vacsave(){const v={id:F.v.id||uid('h'),name:$('vN').value.trim(),from:$('vF').value,to:$('vT').value};if(!v.from||!v.to)return toast('Choisis le premier et le dernier jour.');if(v.to<v.from)return toast('Le dernier jour doit être après le premier.');
-    S.settings.vac=[...vacs().filter(x=>x.id!==v.id),v];vacDone();toast('Vacances enregistrées')},
+    const old=vacs(),rest=old.filter(x=>x.id!==v.id),hit=rest.filter(x=>x.from<=v.to&&x.to>=v.from);
+    if(hit.length&&!confirm(`Tu as déjà noté des vacances à ces dates : ${hit.map(x=>(x.name||'Vacances')+' '+vacTxt(x)).join(' ; ')}. Les remplacer par les nouvelles ?`))return;
+    if(!v.name&&hit.length)v.name=hit[0].name;
+    S.settings.vac=[...rest.filter(x=>!hit.includes(x)),v];vacDone();toast('Enregistré : '+vacTxt(v),()=>{S.settings.vac=old;vacDone()})},
   vacdel(v){const old=vacs();S.settings.vac=old.filter(x=>x.id!==v);vacDone();toast('Vacances supprimées',()=>{S.settings.vac=old;vacDone()})},
-  settings(){F={set:true};vSet()},close(){$('sheet').close()},
+  settings(){F={set:true};vSet()},close(){if(vacDirty()&&confirm('Enregistrer tes vacances avant de fermer ?')){A.vacsave();if(vacDirty())return}F={};$('sheet').close()},
   export:exportAll,import(){$('file').click()},
   ssched(v){F={c:v,sl:clone(sched(v))};vSched()},sless(v){F={c:v};vLess()},
   sldel(v){F.sl.splice(v,1);vSched()},sladd(){F.sl.push({d:1,s:'08:00',e:'10:00'});vSched();$('sheet').scrollTop=1e6},
@@ -546,7 +552,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.i=
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.sc .go'))e.preventDefault()}); // garde le clavier ouvert
 document.addEventListener('mousedown',e=>{if(e.target.closest('.sc .go'))e.preventDefault()});
 $('sheet').addEventListener('close',()=>document.body.append($('toast')));
-$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close()});
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))A.close()});
 /* glisser pour supprimer */
 let D=null;
 document.addEventListener('pointerdown',e=>{swiped=false;const el=e.target.closest('.swipe .li');D=el&&{el,x:e.clientX,y:e.clientY,dx:0}});
