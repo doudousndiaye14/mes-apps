@@ -200,10 +200,13 @@ const cids=()=>Object.keys(S.classes).sort((a,b)=>(S.classes[a].order??99)-(S.cl
 const cname=c=>S.classes[c]?.name||c;
 const week=d=>(((monday(d)-monday(weekA()))/7)%2+2)%2?'B':'A';
 const slotsOn=(c,date)=>sched(c).filter(x=>x.d===at(date).getDay()&&(!x.alt||x.alt===week(date))&&(!x.from||date>=x.from)&&(!x.to||date<=x.to)).sort((a,b)=>a.s.localeCompare(b.s));
+const vacs=()=>(S.settings.vac||[]).slice().sort((a,b)=>a.from.localeCompare(b.from));
+const vacOn=d=>vacs().find(v=>d>=v.from&&d<=v.to);
+const vacTxt=v=>v.from===v.to?'le '+fd(v.from):'du '+fd(v.from)+' au '+fd(v.to);
 const sk=t=>t.replace(':','');
 const key=(c,d,s)=>`${c}__${d}__${s}`;
-function nextSlot(c){const t=today(),n=hm();for(let i=0;i<21;i++){const date=plus(t,i);for(const x of slotsOn(c,date))if(i||x.e>n)return{date,s:x.s,now:!i&&x.s<=n,i}}return null}
-const when=n=>!n?'':n.now?'en cours':n.i===0?'à '+fh(n.s):n.i===1?'demain '+fh(n.s):DAYS[at(n.date).getDay()].slice(0,3)+'. '+fh(n.s);
+function nextSlot(c){const t=today(),n=hm();for(let i=0;i<130;i++){const date=plus(t,i);if(vacOn(date))continue;for(const x of slotsOn(c,date))if(i||x.e>n)return{date,s:x.s,now:!i&&x.s<=n,i}}return null}
+const when=n=>!n?'':n.now?'en cours':n.i===0?'à '+fh(n.s):n.i===1?'demain '+fh(n.s):n.i>6?'le '+fs(n.date):DAYS[at(n.date).getDay()].slice(0,3)+'. '+fh(n.s);
 
 /* ---------- Séances ---------- */
 const U={tab:'appel',cid:'6A',date:today(),slot:'extra',dur:2,q:'',only:false,grp:'',hv:'s',hm:today().slice(0,7),hc:'',sv:'r',pm:'',sem:'S1',ev:null,nv:'e',rk:false};
@@ -217,7 +220,7 @@ const full=s=>s?`${s.first} ${s.last}`.trim():'Élève inconnu';
 const hasPt=(s,id)=>(s?.points?.[id]||[]).length>0;
 const roster=(c,s)=>studs(c).filter(x=>x.active||s&&(s.marks?.[x.id]||s.renvois?.[x.id]||hasPt(s,x.id)));
 function pickSlot(c){ // créneau le plus logique pour une classe
-  const t=today(),n=hm(),l=slotsOn(c,t);
+  const t=today(),n=hm(),l=vacOn(t)?[]:slotsOn(c,t);
   const x=l.find(x=>x.e>n)||l[l.length-1];
   if(x)return{date:t,slot:sk(x.s)};
   const y=nextSlot(c);return y?{date:y.date,slot:sk(y.s)}:{date:t,slot:'extra'}}
@@ -293,9 +296,11 @@ function slotOpts(){const l=slotsOn(U.cid,U.date).map(x=>[sk(x.s),`${fh(x.s)} �
   return l.concat([['extra','Autre séance (rattrapage)']])}
 function vAppel(){const s=cur(),L=lessons(U.cid),ls=lessonState(U.cid),g=[...new Set(studs(U.cid).filter(x=>x.active&&x.grp).map(x=>x.grp))].sort();
   const so=slotOpts();if(!so.some(x=>x[0]===U.slot))U.slot=so[0][0];
-  const sg=!s?.lesson&&suggest(U.cid),dv=s?s.dur||'':U.dur,ll=lastLog(s);
-  return classRow(true)+`<div class="g2"><label class="f">Date<input type="date" id="date" data-c="date" value="${U.date}"></label><label class="f">Séance<select data-c="slot">${so.map(([k,l])=>opt(k,l,U.slot)).join('')}</select></label></div>
+  const vt=vacOn(today()),vd=vacOn(U.date),sg=!s?.lesson&&suggest(U.cid),dv=s?s.dur||'':U.dur,ll=lastLog(s);
+  return (vt?`<div class="msg"><b>Tu es en vacances${vt.name?' ('+esc(vt.name)+')':''}</b> jusqu'au ${esc(fd(vt.to))}. Aucun appel à faire.</div>`:'')+classRow(true)+`<div class="g2"><label class="f">Date<input type="date" id="date" data-c="date" value="${U.date}"></label><label class="f">Séance<select data-c="slot">${so.map(([k,l])=>opt(k,l,U.slot)).join('')}</select></label></div>
   <p class="mute">${esc(fd(U.date))} · semaine ${week(U.date)}${U.date>today()?' · <b>séance à venir</b>':''}</p>
+  ${vd?`<div class="msg"><b>Ce jour est en vacances${vd.name?' : '+esc(vd.name):''}</b><br>${esc(vacTxt(vd))}. Les cours de ce jour ne sont pas à rattraper.</div>`:''}
+  <button class="btn wide" data-a="vac">Mes vacances${vacs().length?` (${vacs().length})`:''}</button>
   ${U.slot==='extra'?`<label class="f">Durée de la séance<select data-c="dur">${dv?'':opt('','À préciser','')}${[.5,1,1.5,2,2.5,3,4].map(h=>opt(h,nf(h)+' h',dv)).join('')}</select></label>`:''}
   <div class="tools"><input type="search" id="q" data-i="q" placeholder="Chercher un élève" aria-label="Chercher un élève" autocomplete="off" value="${esc(U.q)}"><button class="btn${U.only?' main':''}" data-a="only" aria-pressed="${U.only}">Marqués</button></div>
   ${g.length>1?seg('grp',[['','Tous'],...g.map(x=>[x,x])],U.grp):''}
@@ -337,10 +342,11 @@ function vHist(){let h=seg('hv',[['s','Séances'],['a','Absences']],U.hv);
 function delSess(k){const s=S.sessions[k];if(!s)return;delete S.sessions[k];putSess(k);render();toast('Séance supprimée',()=>{S.sessions[k]=s;putSess(k);render()})}
 
 /* ---------- Onglet Suivi ---------- */
-function ratt(c){const t=today(),n=hm(),r={prev:0,done:0,miss:0,ext:0,missed:[],told:[]},corr=S.settings.rattrapage?.[c],seen=new Set();let mAfter=0,eAfter=0;
+function ratt(c){const t=today(),n=hm(),r={prev:0,done:0,miss:0,ext:0,vac:0,missed:[],told:[]},corr=S.settings.rattrapage?.[c],seen=new Set();let mAfter=0,eAfter=0;
   for(let d=debut();d<=t;d=plus(d,1))for(const x of slotsOn(c,d)){
     const k=key(c,d,sk(x.s)),h=hrs(x.s,x.e),o=S.offs[k];seen.add(k);
     if(d===t&&x.e>n&&!S.sessions[k])continue;
+    if(!S.sessions[k]&&!o&&vacOn(d)){r.vac+=h;continue}
     if(o==='off'&&!S.sessions[k]){r.told.push([k,d,x,'Pas de cours']);continue}
     r.prev+=h;
     if(S.sessions[k])r.done+=h;else if(o==='fait'){r.done+=h;r.told.push([k,d,x,'Cours fait'])}
@@ -352,8 +358,9 @@ function vSuivi(){let h=seg('sv',[['r','Heures'],['v','Renvois'],['p','Points']]
   if(U.sv==='r'){const r=ratt(c),H=x=>nf(x)+' h';
     return h+classRow()+`<h2>À rattraper : <span class="${r.due?'neg':'pos'}">${H(r.due)}</span></h2><div class="nums"><div><b>${H(r.prev)}</b>prévues</div><div><b>${H(r.done)}</b>faites</div><div><b>${H(r.miss)}</b>manquées</div><div><b>${H(r.ext)}</b>rattrapées</div></div>
     ${r.corr?`<p class="mute">Compte corrigé à la main : ${H(+r.corr.hours)} à rattraper au ${esc(fd(r.corr.asof))}. Seules les séances après cette date changent ce total.</p>`:`<p class="mute">Depuis le ${esc(fd(debut()))}.</p>`}
-    <div class="acts"><button class="btn" data-a="corr">Corriger le total</button></div>
-    <h2>Séances manquées</h2><p class="mute">« Pas de cours » (férié, vacances) : l'heure n'est pas à rattraper.</p>
+    ${r.vac?`<p class="mute">${H(r.vac)} de cours sont tombées pendant tes vacances : elles ne sont pas à rattraper.</p>`:''}
+    <div class="acts two"><button class="btn" data-a="corr">Corriger le total</button><button class="btn" data-a="vac">Mes vacances</button></div>
+    <h2>Séances manquées</h2><p class="mute">« Pas de cours » (jour férié…) : l'heure n'est pas à rattraper. Pour plusieurs jours, utilise « Mes vacances ».</p>
     ${r.missed.reverse().map(([k,d,x])=>`<div class="li"><b>${esc(fd(d))}</b> · ${fh(x.s)} – ${fh(x.e)}<div class="acts two"><button class="btn" data-a="off" data-k="${esc(k)}" data-v="fait">Cours fait (sans appel)</button><button class="btn" data-a="off" data-k="${esc(k)}" data-v="off">Pas de cours</button></div></div>`).join('')||'<p>Aucune séance manquée.</p>'}
     ${r.told.length?`<h2>Déjà précisées</h2>${r.told.reverse().map(([k,d,x,l])=>`<div class="li"><div class="top"><span>${esc(fd(d))} · ${fh(x.s)}<br><span class="mute">${l}</span></span><button class="btn" data-a="off" data-k="${esc(k)}" data-v="">Annuler</button></div></div>`).join('')}`:''}`}
   const ss=sessOf(c).map(k=>S.sessions[k]).filter(inYear);
@@ -424,7 +431,11 @@ function vPaste(){const l=F.list;sheet('Coller une liste',l?`<p>${l.length} él�
 function vSet(){const t=+localStorage.getItem('appel.lastBackup')||0;
   sheet('Réglages',`<h3>Sauvegarde</h3><p class="mute">${t?'Dernière sauvegarde : '+new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Aucune sauvegarde pour l\'instant.'} Tes données sont seulement sur ce téléphone.</p><button class="btn main wide" data-a="export">Exporter une sauvegarde</button><div class="acts"><button class="btn wide" data-a="import">Importer une sauvegarde</button></div>
   <h3>Année scolaire</h3><label class="f">Compter à partir du<input type="date" data-c="debut" value="${debut()}"></label><label class="f">Un jour de la première semaine A<input type="date" data-c="weekA" value="${weekA()}"></label>
+  <h3>Vacances</h3><button class="btn wide" data-a="vac">Mes vacances${vacs().length?` (${vacs().length})`:''}</button>
   <h3>Classes</h3>${cids().map(c=>`<div class="li"><b>${esc(cname(c))}</b><div class="acts two"><button class="btn" data-a="ssched" data-v="${esc(c)}">Horaires</button><button class="btn" data-a="sless" data-v="${esc(c)}">Leçons</button><button class="btn" data-a="sname" data-v="${esc(c)}">Nom</button></div></div>`).join('')}<div class="acts"><button class="btn" data-a="sname" data-v="">+ Ajouter une classe</button></div>`)}
+function vVac(){const e=F.v,l=vacs();sheet('Mes vacances',`<p class="mute">Pendant ces jours, aucun cours n'est prévu dans toutes tes classes et rien n'est à rattraper. Tes appels déjà faits sont gardés.</p>
+  ${l.map(v=>`<div class="li"><b>${esc(v.name||'Vacances')}</b><br><span class="mute">${esc(vacTxt(v))}</span><div class="acts two"><button class="btn" data-a="vacedit" data-v="${esc(v.id)}">Modifier</button><button class="btn bad" data-a="vacdel" data-v="${esc(v.id)}">Supprimer</button></div></div>`).join('')}
+  <h3>${e.id?'Modifier ces vacances':'Ajouter des vacances'}</h3><label class="f">Nom (facultatif)<input id="vN" maxlength="40" autocomplete="off" placeholder="Ex. Noël" value="${esc(e.name)}"></label><div class="g2"><label class="f">Premier jour<input type="date" id="vF" value="${esc(e.from)}"></label><label class="f">Dernier jour<input type="date" id="vT" value="${esc(e.to)}"></label></div><p class="mute">Pour un seul jour, mets deux fois la même date.</p><button class="btn main wide big" data-a="vacsave">Enregistrer</button>`)}
 const DO=[1,2,3,4,5,6,0];
 function vSched(){sheet('Horaires · '+cname(F.c),`<p class="mute">Si un horaire change en cours d'année, mets une date de fin à l'ancien et ajoute le nouveau avec une date de début. Ainsi, les heures passées restent justes.</p>${F.sl.map((x,i)=>`<div class="slot" data-n="${i}"><div class="g2"><select data-c="sl" data-k="d" aria-label="Jour">${DO.map(d=>opt(d,DAYS[d],x.d)).join('')}</select><select data-c="sl" data-k="alt" aria-label="Fréquence">${opt('','Chaque semaine',x.alt||'')}${opt('A','Semaine A',x.alt)}${opt('B','Semaine B',x.alt)}</select></div><div class="g2"><label class="f">Début<input type="time" data-c="sl" data-k="s" value="${x.s}"></label><label class="f">Fin<input type="time" data-c="sl" data-k="e" value="${x.e}"></label></div><div class="g2"><label class="f">À partir du (facultatif)<input type="date" data-c="sl" data-k="from" value="${x.from||''}"></label><label class="f">Jusqu'au (facultatif)<input type="date" data-c="sl" data-k="to" value="${x.to||''}"></label></div><button class="btn bad" data-a="sldel" data-v="${i}">Supprimer ce créneau</button></div>`).join('')}<div class="acts"><button class="btn" data-a="sladd">+ Ajouter un créneau</button></div><button class="btn main wide big" data-a="slsave">Enregistrer</button>`)}
 function vLess(){sheet('Leçons · '+cname(F.c),`<p class="mute">Une leçon par ligne. Garde les numéros (L1, L2…) : ils relient les leçons à tes séances. Une ligne sans numéro en reçoit un nouveau.</p><textarea id="lT" rows="14">${esc(lessons(F.c).map(l=>l.join(' ')).join('\n'))}</textarea><div class="acts"><button class="btn main wide big" data-a="lsave">Enregistrer</button></div>`)}
@@ -494,6 +505,11 @@ const A={
   paste(){F={txt:''};vPaste()},pgo(){F.txt=$('pT').value;const l=parseList(F.txt);if(!l.length)return toast('Colle d\'abord ta liste.');F.list=l;vPaste()},pback(){F.list=null;vPaste()},
   pok(){const have=new Set(studs(U.cid).filter(o=>o.active).map(o=>fold(full(o)))),l=F.list.filter(x=>!have.has(fold(full(x))));if(l.some(x=>!x.sex))return toast('Choisis F ou G pour chaque élève.');
     if(l.length)addSt(l.map(x=>({...x,grp:x.grp||(grps(U.cid)?'5C':'')})));$('sheet').close();render();banners();toast(l.length+' élève(s) ajouté(s)')},
+  vac(){F={v:{name:'',from:today(),to:''}};vVac()},
+  vacedit(v){F={v:clone(vacs().find(x=>x.id===v))};vVac();$('vN').scrollIntoView({block:'center'})},
+  vacsave(){const v={id:F.v.id||uid('h'),name:$('vN').value.trim(),from:$('vF').value,to:$('vT').value};if(!v.from||!v.to)return toast('Choisis le premier et le dernier jour.');if(v.to<v.from)return toast('Le dernier jour doit être après le premier.');
+    S.settings.vac=[...vacs().filter(x=>x.id!==v.id),v];vacDone();toast('Vacances enregistrées')},
+  vacdel(v){const old=vacs();S.settings.vac=old.filter(x=>x.id!==v);vacDone();toast('Vacances supprimées',()=>{S.settings.vac=old;vacDone()})},
   settings(){F={set:true};vSet()},close(){$('sheet').close()},
   export:exportAll,import(){$('file').click()},
   ssched(v){F={c:v,sl:clone(sched(v))};vSched()},sless(v){F={c:v};vLess()},
@@ -506,6 +522,7 @@ const A={
   snameok(){const n=$('cN').value.trim();if(!n)return toast('Écris un nom.');if(F.c)S.classes[F.c].name=n;else S.classes[uid('k')]={name:n,order:1+Math.max(-1,...cids().map(c=>S.classes[c].order||0)),students:[]};put('classes');A.settings();render()},
   undoToast(){$('toast').hidden=true;const f=toast.f;toast.f=null;f&&f()}
 };
+function vacDone(){put('settings');if($('sheet').open)A.vac();if(U.tab==='appel'&&!cur())Object.assign(U,pickSlot(U.cid));render()}
 function keepSt(){F.st.first=$('sF').value.trim();F.st.last=$('sL').value.trim()}
 function addSt(l){for(const x of l){const o={active:true,first:x.first,id:uid('n'),last:x.last,sex:x.sex};if(x.grp)o.grp=x.grp;studs(U.cid).push(o)}studs(U.cid).sort(bySort);put('classes')}
 function setLesson(v){const s=ensure();if(s.lesson!==v)s.parts=[];s.lesson=v;const l=lessons(U.cid).find(l=>l[0]===v);s.lessonTitle=l?l.join(' '):'';saveSess(s)}
