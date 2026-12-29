@@ -146,3 +146,4 @@ dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 
 .billets { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; margin: -4px 0 12px; } .billets:empty { display: none; }
 .billets button { min-height: 46px; padding: 4px 6px; border: 1px solid #84959E; border-radius: 4px; background: var(--blanc); font-weight: 600; white-space: nowrap; } .billets [aria-pressed=true] { background: var(--bleu-clair); border: 2px solid var(--bleu); color: var(--bleu); }
 .reduction { margin-bottom: 0; }
+.numero { white-space: nowrap; }

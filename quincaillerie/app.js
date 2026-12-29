@@ -10,7 +10,7 @@
   let D = { produits: [], mouvements: [], ventes: [], paiements: [], clients: [], reglages: [] };
   const E = { vue: 'vendre', cherche: '', categorie: '', filtre: '', periode: 'jour', panier: [], tarif: 'detail', panierOuvert: false, vendeur: false };
 
-  const reglages = () => D.reglages.find((r) => r.id === 'boutique') || { id: 'boutique', nom: '', adresse: '', tel: '', pied: 'Merci de votre visite', code: '', sauvegarde: 0 };
+  const reglages = () => D.reglages.find((r) => r.id === 'boutique') || { id: 'boutique', nom: '', adresse: '', tel: '', tel2: '', pied: 'Merci de votre visite', code: '', sauvegarde: 0 };
   const produit = (id) => D.produits.find((p) => p.id === id);
   const client = (id) => D.clients.find((c) => c.id === id);
   const actifs = () => D.produits.filter((p) => !p.archive).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -250,7 +250,7 @@
   /* ---------- Reçu ---------- */
   const recuHTML = (v) => {
     const r = reglages(), c = client(v.clientId), p = D.paiements.find((x) => x.venteId === v.id), st = L.sousTotal(v.lignes);
-    return `<div class="recu"><h3>${esc(r.nom || 'Ma quincaillerie')}</h3>${r.adresse ? `<p>${esc(r.adresse)}</p>` : ''}${r.tel ? `<p>Tél. ${esc(r.tel)}</p>` : ''}
+    return `<div class="recu"><h3>${esc(r.nom || 'Ma quincaillerie')}</h3>${r.adresse ? `<p>${esc(r.adresse)}</p>` : ''}${r.tel || r.tel2 ? `<p>Tél. ${[r.tel, r.tel2].filter(Boolean).map((t) => `<span class="numero">${esc(t)}</span>`).join(' / ')}</p>` : ''}
       <p class="recu-no">Reçu n° ${v.no}, le ${dateCourte(v.ts)}${c ? `<br>Client : ${esc(c.nom)}` : ''}</p>
       <table>${v.lignes.map((l) => `<tr><td>${esc(l.nom)}<br><small>${L.qteUnite(l.qte, esc(l.unite))} à ${L.argent(l.prix)}</small></td><td>${L.argent(L.totalLigne(l))}</td></tr>`).join('')}
       ${v.remise ? `<tr class="trait"><td>Sous-total</td><td>${L.argent(st)}</td></tr><tr><td>Réduction</td><td>−${L.argent(v.remise)}</td></tr>` : ''}
@@ -529,7 +529,7 @@
   /* ---------- Réglages ---------- */
   const formReglages = () => {
     const r = reglages();
-    ouvrir('Réglages', `<form data-f="reglages"><h3>Boutique</h3><label>Nom<input name="nom" value="${esc(r.nom)}"></label><div class="deux"><label>Adresse<input name="adresse" value="${esc(r.adresse)}"></label><label>Téléphone<input name="tel" inputmode="tel" value="${esc(r.tel)}"></label></div><label>Message en bas du reçu<input name="pied" value="${esc(r.pied)}"></label><button class="principal">Enregistrer</button></form>
+    ouvrir('Réglages', `<form data-f="reglages"><h3>Boutique</h3><label>Nom<input name="nom" value="${esc(r.nom)}"></label><label>Adresse<input name="adresse" value="${esc(r.adresse)}"></label><div class="deux"><label>Téléphone<input name="tel" inputmode="tel" value="${esc(r.tel)}"></label><label>Deuxième téléphone<input name="tel2" inputmode="tel" value="${esc(r.tel2)}" placeholder="Facultatif"></label></div><label>Message en bas du reçu<input name="pied" value="${esc(r.pied)}"></label><button class="principal">Enregistrer</button></form>
       <section><h3>Sauvegarde</h3><p>Les données sont seulement sur cet appareil. Gardez une copie ailleurs, par exemple sur Google Drive.${r.sauvegarde ? ' Dernière sauvegarde : ' + dateCourte(r.sauvegarde) + '.' : ''}</p><div class="boutons"><button class="principal" data-a="sauvegarder">Sauvegarder</button><button class="secondaire" data-a="restaurer">Restaurer une sauvegarde</button><button class="secondaire" data-a="excel">Exporter le stock pour Excel</button></div></section>
       <section><h3>Mode vendeur</h3><p>Cache les prix d'achat, les bénéfices, le bilan et l'annulation des ventes. Un code permet d'en sortir. C'est une protection simple, pas un vrai compte sécurisé.</p>
       ${r.code ? '<button class="secondaire" data-a="retirer-code">Supprimer le code</button>' : '<form data-f="code" class="deux bas-aligne"><label>Code à 4 chiffres<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label><button class="secondaire">Créer le code</button></form>'}</section>

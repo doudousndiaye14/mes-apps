@@ -1,5 +1,5 @@
 /* Fonctionnement sans connexion : la dernière version en ligne d'abord, sinon la copie gardée sur l'appareil. */
-const CACHE = 'gestion-quincaillerie-v4';
+const CACHE = 'gestion-quincaillerie-v5';
 const FICHIERS = ['./', 'index.html', 'style.css', 'logique.js', 'import.js', 'stockage.js', 'exemple.js', 'app.js', 'manifest.webmanifest', 'modele-produits.xlsx',
   'polices/barlow-400.woff2', 'polices/barlow-600.woff2', 'polices/barlow-700.woff2',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
