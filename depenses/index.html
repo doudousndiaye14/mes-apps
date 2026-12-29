@@ -102,6 +102,7 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 <div class="msg warn" id="fatal" role="alert" hidden></div>
 <div class="msg" id="install" hidden><b>Installe d'abord l'application.</b> Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Ensuite, ouvre-la depuis sa nouvelle icône. Ce que tu notes ici, dans Safari, n'apparaîtra pas dans l'application installée.</div>
 <div class="msg warn" id="remind" hidden><span id="remindTxt"></span><button class="btn main" data-export>Exporter une sauvegarde</button></div>
+<div class="msg" id="merged" hidden><span id="mergedTxt"></span><button class="btn" id="split">Séparer</button></div>
 <section class="hero">
   <div>
     <div class="lab">Reste à dépenser</div>
@@ -139,7 +140,7 @@ section h2{font-size:15px;font-weight:800;margin:0 0 12px}
 <section class="list">
   <h2>Dépenses et argent reçu</h2>
   <div id="items"></div>
-  <div class="acts"><button class="btn" id="copy">Copier le mois (pour Excel)</button></div>
+  <div class="acts"><button class="btn" id="copy">Copier le mois (pour Excel)</button><button class="btn" id="merge"></button></div>
 </section>
 <section class="list">
   <h2>Argent restant à la fin du mois</h2>
@@ -183,17 +184,25 @@ async function tx(mode,fn){for(let i=0;;i++){try{const d=conn||await openDb();
   return await new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
   catch(e){conn=null;if(i)throw e}}} // iOS ferme parfois la base en arrière-plan : on réessaie une fois
 
-const fresh=()=>({v:3,salary:257000,salHist:{},left:{},extra:{},cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
+const fresh=()=>({v:4,merge:{'2026-12':'2027-01'},salary:257000,salHist:{},left:{},extra:{},cats:CATS.map(([id,name,budget])=>({id,name,budget})),oldCats:{repas:'Petit-déj. et dîner'},items:[]});
 let st=fresh(),ready=false,view=today().slice(0,7),cat='perso',draft=null,undoFn=null,tt,shownDay=today();
 // Anciennes données (avant v2) : le salaire par défaut 258 000 était faux, c'est 257 000.
 const upgrade=s=>{
   if(!(s.v>=2))s={...s,v:2,salary:s.salary===258000?257000:s.salary,salHist:{},left:{}};
   if(s.v<3)s={...s,v:3,cats:s.cats.some(c=>/^dettes?$/i.test(c.name))?s.cats:s.cats.concat({id:'dette',name:'Dette',budget:0})}; // v3 : catégorie Dette
-  return{...s,extra:s.extra||{}}};
+  if(s.v<4)s={...s,v:4,merge:{'2026-12':'2027-01'}}; // v4 : décembre 2026 est payé avec le salaire de janvier 2027
+  return{...s,extra:s.extra||{},merge:s.merge||{}}};
+// Mois de budget d'une date : un mois peut être compté en entier dans le suivant.
+const home=m=>{while(st.merge[m]>m)m=st.merge[m];return m};
+const monthOf=i=>home(i.date.slice(0,7));
+const nextMonth=m=>{const [y,n]=m.split('-').map(Number);return n<12?y+'-'+pad(n+1):(y+1)+'-01'};
+const mName=m=>MONTHS[m.slice(5)-1]+' '+m.slice(0,4);
+const extraKeys=m=>Object.keys(st.extra).filter(k=>home(k)===m);
 // Salaire valable pour un mois : changer le salaire ne modifie pas les mois passés.
 const salOf=m=>{const k=Object.keys(st.salHist).filter(k=>k<=m).sort().pop();return k?st.salHist[k]:st.salary};
-const income=m=>salOf(m)+(st.extra[m]||0);
-const autoLeft=m=>{const a=st.items.filter(i=>i.date.slice(0,7)===m);return income(m)+sum(ins(a))-sum(outs(a))};
+const extraOf=m=>extraKeys(m).reduce((s,k)=>s+st.extra[k],0);
+const income=m=>salOf(m)+extraOf(m);
+const autoLeft=m=>{const a=st.items.filter(i=>monthOf(i)===m);return income(m)+sum(ins(a))-sum(outs(a))};
 const leftOf=m=>st.left[m]??autoLeft(m);
 const prevMonth=m=>{const [y,n]=m.split('-').map(Number);return n>1?y+'-'+pad(n-1):(y-1)+'-12'};
 const IN='recu'; // argent reçu : même liste que les dépenses, mais compté en plus
@@ -209,7 +218,7 @@ function toast(m,undo){$('toastMsg').textContent=m;undoFn=undo||null;$('undo').h
 $('undo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').hidden=true;f&&f()};
 
 /* ---------- Affichage ---------- */
-const monthItems=()=>st.items.filter(i=>i.date.slice(0,7)===view);
+const monthItems=()=>st.items.filter(i=>monthOf(i)===view);
 const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
 function renderChips(){
   if(!st.cats.some(c=>c.id===cat))cat=(st.cats.find(c=>c.id==='perso')||st.cats[0]).id;
@@ -232,21 +241,27 @@ function render(){
   const [y,m]=view.split('-').map(Number);$('monthLabel').textContent=MONTHS[m-1]+' '+y;
   const mi=monthItems(),got=sum(ins(mi)),spent=sum(outs(mi)),sal=income(view)+got,left=sal-spent;
   $('sal').textContent=fmt(salOf(view));
-  if(document.activeElement!==$('extra'))$('extra').value=st.extra[view]?fmt(st.extra[view]):'';
-  const pm=prevMonth(view),known=pm<today().slice(0,7)&&(pm in st.left||st.items.some(i=>i.date.slice(0,7)===pm)),pl=known?leftOf(pm):0;
-  $('carry').hidden=!(pl>0&&!(view in st.extra));$('carry').textContent=`Ajouter les ${fmt(pl)} restants de ${MONTHS[pm.slice(5)-1]}`;$('spent').textContent=fmt(spent);$('count').textContent=outs(mi).length;$('got').textContent=got?'+'+fmt(got):'0';
+  if(document.activeElement!==$('extra'))$('extra').value=extraOf(view)?fmt(extraOf(view)):'';
+  const pm=prevMonth(view),known=pm<today().slice(0,7)&&!st.merge[pm]&&(pm in st.left||st.items.some(i=>monthOf(i)===pm)),pl=known?leftOf(pm):0;
+  $('carry').hidden=!(pl>0&&!extraKeys(view).length);$('carry').textContent=`Ajouter les ${fmt(pl)} restants de ${MONTHS[pm.slice(5)-1]}`;$('spent').textContent=fmt(spent);$('count').textContent=outs(mi).length;$('got').textContent=got?'+'+fmt(got):'0';
   $('rest').innerHTML=esc(fmt(left))+'<small>FCFA</small>';$('rest').style.color=left<0?'var(--redtxt)':'';
   $('mainBar').style.width=(sal?Math.min(100,spent/sal*100):spent?100:0)+'%';$('mainBar').className=left<0?'over':'';
   renderChips();renderCats();
   const days={};for(const i of mi.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)))(days[i.date]=days[i.date]||[]).push(i);
   $('items').innerHTML=Object.keys(days).map(d=>{const dt=new Date(d+'T12:00');
     return`<div class="day">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} · ${[[outs(days[d]),'−'],[ins(days[d]),'+']].filter(x=>x[0].length).map(([a,s])=>s+fmt(sum(a))).join(' · ')}</div>`+days[d].map(i=>`<div class="it"><div><div class="d">${esc(i.desc||catName(i.cat))}</div><div class="c">${esc(catName(i.cat))}</div></div><div class="a num${i.cat===IN?' in':''}">${i.cat===IN?'+':'−'}${fmt(i.amount)}</div><button data-del="${esc(i.id)}" aria-label="Supprimer ${esc(i.desc||catName(i.cat))}, ${fmt(i.amount)}">×</button></div>`).join('')}).join('')||'<div class="empty">Rien de noté ce mois-ci.</div>';
+  const from=Object.keys(st.merge).filter(k=>home(k)===view).sort();
+  $('merged').hidden=!from.length;$('mergedTxt').textContent=`Tout ce qui est daté de ${from.map(mName).join(' et ')} est compté ici, dans ${mName(view)}.`;
+  $('merge').textContent='Compter tout ce mois dans '+mName(nextMonth(view));
   renderLeft();renderSave()}
 function renderLeft(){
-  const now=today().slice(0,7),ms=[...new Set(st.items.map(i=>i.date.slice(0,7)).concat(Object.keys(st.left)))].filter(m=>m<now).sort().reverse();
+  const now=today().slice(0,7),ms=[...new Set(st.items.map(monthOf).concat(Object.keys(st.left)))].filter(m=>m<now&&!st.merge[m]).sort().reverse();
   $('leftList').innerHTML=ms.map(m=>{const [y,n]=m.split('-'),l=MONTHS[n-1]+' '+y,v=leftOf(m);
     return`<div class="lf"><div><div class="d">${l}</div><div class="c">${m in st.left?'corrigé par toi · calcul : '+fmt(autoLeft(m)):v<0?'dépassement':'calcul automatique'}</div></div><input class="num" data-left="${m}" autocomplete="off" aria-label="Argent restant en ${l}" value="${fmt(v)}"${v<0?' style="color:var(--redtxt)"':''}></div>`}).join('')||'<div class="empty">Le premier résultat apparaîtra quand le mois sera terminé.</div>'}
-const setExtra=n=>commit({...st,extra:{...st.extra,[view]:n}});
+const setExtra=n=>{const extra={...st.extra};for(const k of extraKeys(view))delete extra[k];extra[view]=n;return commit({...st,extra})};
+$('merge').onclick=async()=>{const m=view,to=nextMonth(m);if(!confirm(`Compter tout ${mName(m)} dans ${mName(to)} ? Les dates ne changent pas.`))return;
+  const prev=st;view=home(to);if(await commit({...st,merge:{...st.merge,[m]:to}}))toast(mName(m)+' est compté dans '+mName(view),()=>{view=m;commit(prev)});else view=m};
+$('split').onclick=()=>{const prev=st,merge={...st.merge};for(const k of Object.keys(merge))if(home(k)===view)delete merge[k];commit({...st,merge}).then(ok=>ok&&toast('Mois séparés',()=>commit(prev)))};
 $('extra').onchange=()=>{const n=toInt($('extra').value);$('extra').blur();setExtra(n)};
 $('extra').onkeydown=e=>{if(e.key==='Enter')$('extra').blur()};
 $('carry').onclick=()=>setExtra(leftOf(prevMonth(view)));
@@ -260,7 +275,7 @@ function renderSave(){
   $('remindTxt').textContent=t?`Ta dernière sauvegarde date de ${days} jours.`:'Tu n\'as pas encore fait de sauvegarde.'}
 
 /* ---------- Actions ---------- */
-const shift=n=>{let [y,m]=view.split('-').map(Number);const d=new Date(y,m-1+n,1);view=d.getFullYear()+'-'+pad(d.getMonth()+1);render()};
+const shift=n=>{let [y,m]=view.split('-').map(Number);const d=new Date(y,m-1+n,1);view=d.getFullYear()+'-'+pad(d.getMonth()+1);if(st.merge[view])return shift(n);render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 $('amount').oninput=()=>{$('err').textContent=''};
 let busy=false,recu=false;
@@ -270,7 +285,7 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
   const a=toInt($('amount').value);
   if(!a){$('err').textContent='Écris un montant d\'abord.';$('amount').focus();return}
   const date=$('date').value||today();busy=true;
-  const old=view,k=recu?IN:cat;view=date.slice(0,7);
+  const old=view,k=recu?IN:cat;view=home(date.slice(0,7));
   const ok=await commit({...st,items:st.items.concat({id:newId('e'),date,amount:a,cat:k,desc:$('desc').value.trim(),ts:Date.now()})});busy=false;
   if(!ok){view=old;$('err').textContent='Pas enregistré. Réessaie.';return}
   $('amount').value='';$('desc').value='';$('date').value=today();document.activeElement?.blur();toast(fmt(a)+' ajouté · '+catName(k));if(recu)$('kind').children[0].click()};
@@ -312,18 +327,20 @@ $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f
   let d;try{d=JSON.parse(await f.text())}catch(e){return toast('Ce fichier n\'est pas une sauvegarde lisible.')}
   if(d?.format!=='mes-depenses-v1'||!Array.isArray(d.items)||!Array.isArray(d.cats)||!d.cats.length)return toast('Ce fichier n\'est pas une sauvegarde de Mes dépenses.');
   d=upgrade(d);const nums=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&Number.isFinite(v)));
-  const next={v:3,salary:+d.salary||0,salHist:nums(d.salHist),left:nums(d.left),extra:nums(d.extra),cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
+  const next={v:4,merge:Object.fromEntries(Object.entries(d.merge).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&/^\d{4}-\d\d$/.test(v)&&v>k)),salary:+d.salary||0,salHist:nums(d.salHist),left:nums(d.left),extra:nums(d.extra),cats:d.cats.map(c=>({id:String(c.id),name:String(c.name),budget:+c.budget||0})),oldCats:{...d.oldCats},
     items:d.items.filter(i=>i&&/^\d{4}-\d\d-\d\d$/.test(i.date)).map(i=>({id:String(i.id),date:i.date,amount:+i.amount||0,cat:String(i.cat),desc:String(i.desc||''),ts:+i.ts||0}))};
   if(st.items.length&&!confirm(`Remplacer les ${st.items.length} dépense(s) du téléphone par les ${next.items.length} dépense(s) du fichier ?`))return;
   const prev=st;draft=null;if(await commit(next))toast(next.items.length+' dépense(s) importée(s)',()=>commit(prev))};
 
 /* ---------- Démarrage ---------- */
+let first=true;
 async function load(){
   try{const s=await tx('readonly',s=>s.get('state'));if(s)st=upgrade(s);ready=true;$('fatal').hidden=true;$('status').textContent='Enregistré automatiquement sur ce téléphone.'}
   catch(e){ready=false;$('status').textContent='';fail('Impossible de lire tes dépenses. Ferme complètement l\'application puis rouvre-la.')}
+  if(first){first=false;view=home(today().slice(0,7))}
   render()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
-  if(today()!==shownDay){if($('date').value===shownDay)$('date').value=today();if(view===shownDay.slice(0,7))view=today().slice(0,7);shownDay=today()}
+  if(today()!==shownDay){if($('date').value===shownDay)$('date').value=today();if(view===home(shownDay.slice(0,7)))view=home(today().slice(0,7));shownDay=today()}
   if(!draft)load()});
 $('date').value=today();load();
 $('install').hidden=!(isIOS&&!navigator.standalone);
