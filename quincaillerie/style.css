@@ -98,6 +98,8 @@ dialog::backdrop { background: #15262fb3; }
 .unite { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; border-left: 4px solid var(--ruban); padding-left: 12px; margin-bottom: 12px; }
 .histo li, .rang li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--trait); } .histo span { flex: 1; } .histo span small, .rang small { display: block; }
 .plus { color: var(--vert); } .moins { color: var(--rouille); }
+details { border: 1px solid var(--trait); border-radius: 4px; padding: 0 14px; margin-bottom: 14px; } summary { min-height: 46px; padding: 11px 0; font-weight: 600; cursor: pointer; } .deux label { display: flex; flex-direction: column; justify-content: flex-end; }
+.resume { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 12px 0; } .resume strong { font-size: 24px; margin-right: 3px; }
 .compte li { border-bottom: 1px solid var(--trait); padding: 8px 0; } .compte label { display: flex; align-items: center; gap: 12px; margin: 0; } .compte span { flex: 1; font-size: 17px; } .compte span small { display: block; font-weight: 400; } .compte input { width: 110px; margin: 0; }
 .tab { width: 100%; border-collapse: collapse; margin-bottom: 12px; } .tab :is(th, td) { text-align: right; padding: 7px 0; border-bottom: 1px solid var(--trait); vertical-align: top; } .tab :is(th, td):first-child { text-align: left; }
 

@@ -14,6 +14,10 @@ Double-cliquez sur `index.html`, puis choisissez « Charger l'exemple ».
 
 Sur iPhone : ouvrez l'adresse dans Safari, puis Partager, puis « Sur l'écran d'accueil ». Installez l'application **avant** de saisir des données : l'application installée et Safari ne partagent pas leurs données.
 
+## Importer des produits depuis Excel
+
+Stock, puis « Importer Excel ». Formats acceptés : `.xlsx` et CSV. Le nom et le prix de détail sont obligatoires. Un modèle à remplir se télécharge depuis cet écran (`modele-produits.xlsx`). L'import ne change jamais le stock d'un produit déjà enregistré.
+
 ## À savoir
 
 - Les données restent sur un seul appareil et ne sont pas synchronisées.
@@ -36,6 +40,7 @@ indexedDB.open('gestion-quincaillerie').onsuccess = e => r(e.target.result);
 | Fichier | Rôle |
 |---|---|
 | `logique.js` | Calculs : unités, coût moyen, soldes, bilan |
+| `import.js` | Lecture des fichiers Excel et CSV |
 | `stockage.js` | Enregistrement sur l'appareil (IndexedDB) |
 | `app.js` | Écrans et actions |
 | `exemple.js` | Données de démonstration inventées |

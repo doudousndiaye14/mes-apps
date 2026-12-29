@@ -103,7 +103,7 @@
   };
 
   const accueil = () => `<div class="vide"><h2>Votre stock est vide</h2><p>Ajoutez votre premier produit, ou chargez l'exemple pour découvrir l'application. Vous pourrez l'effacer dans les réglages.</p>
-    ${E.vendeur ? '' : '<div class="boutons"><button class="principal" data-a="produit">Ajouter un produit</button><button class="secondaire" data-a="exemple">Charger l\'exemple</button></div>'}</div>`;
+    ${E.vendeur ? '' : '<div class="boutons"><button class="principal" data-a="produit">Ajouter un produit</button><button class="secondaire" data-a="importer">Importer un fichier Excel</button><button class="secondaire" data-a="exemple">Charger l\'exemple</button></div>'}</div>`;
 
   /* ---------- Vendre ---------- */
   const vueVendre = () => (!actifs().length ? accueil() : `<div class="vente${E.panierOuvert ? ' panier-ouvert' : ''}">
@@ -245,7 +245,7 @@
   /* ---------- Stock ---------- */
   const vueStock = () => (!D.produits.length ? accueil() : `<h1>Stock</h1><div class="outils">${recherche('Chercher un produit')}${choixCategorie()}
       <select id="filtre" aria-label="État du stock">${[['', 'Tout le stock'], ['bas', 'À commander'], ['archive', 'Produits retirés']].map(([v, t]) => option(v, t, E.filtre)).join('')}</select></div>
-    ${E.vendeur ? '' : '<div class="boutons serre"><button class="principal" data-a="produit">Ajouter un produit</button><button class="secondaire" data-a="inventaire">Faire l\'inventaire</button></div>'}<div id="liste"></div>`);
+    ${E.vendeur ? '' : '<div class="boutons serre"><button class="principal" data-a="produit">Ajouter un produit</button><button class="secondaire" data-a="importer">Importer Excel</button><button class="secondaire" data-a="inventaire">Faire l\'inventaire</button></div>'}<div id="liste"></div>`);
   const listeStock = () => {
     const ps = E.filtre === 'archive' ? D.produits.filter((p) => p.archive && L.cherche(E.cherche, p.nom, p.ref)) : filtrer().filter((p) => E.filtre !== 'bas' || L.etat(p) !== 'ok');
     if (!ps.length) return `<p class="vide">${E.filtre === 'bas' ? 'Rien à commander pour le moment.' : 'Aucun produit ne correspond.'}</p>`;
@@ -345,6 +345,68 @@
     const valeur = ec.reduce((s, [p, , d]) => s + d * p.cout, 0);
     if (!(await demander("Valider l'inventaire ?", `${lus.length} ${L.pluriel('produit', lus.length)} ${lus.length > 1 ? 'comptés' : 'compté'}, ${ec.length} ${L.pluriel('écart', ec.length)}, soit ${L.argent(valeur)} au prix d'achat.`, 'Valider'))) return;
     if (await enregistrer({ produits: ec.map(([p, n]) => ({ ...p, stock: n })), mouvements: ec.map(([p, , d]) => mouvement(p, d, 'Inventaire')) })) { fermer(); rendre(); dire('Inventaire enregistré'); }
+  };
+
+  /* ---------- Import Excel ---------- */
+  let imp = null;
+  const formImport = () => {
+    imp = null;
+    ouvrir('Importer des produits', `<p>Choisissez un fichier Excel (.xlsx) ou CSV, avec un produit par ligne et les titres des colonnes en haut.</p>
+      <div class="boutons"><button class="principal" data-a="choisir-import">Choisir un fichier</button><button class="secondaire" data-a="modele">Télécharger le modèle Excel</button></div>
+      <p class="aide">Colonnes obligatoires : le nom et le prix de détail. Vous vérifierez la liste avant d'enregistrer.</p>`);
+  };
+  const choisirImport = () => {
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = '.xlsx,.xls,.csv,.txt,.tsv'; i.id = 'fichier-import'; i.hidden = true;
+    $('#fichier-import')?.remove(); document.body.append(i);
+    i.onchange = async () => {
+      const f = i.files[0]; i.remove(); if (!f) return;
+      try {
+        const feuilles = await Importation.lire(f);
+        const n = feuilles.findIndex((x) => Importation.colonnes(x.lignes[Importation.ligneTitres(x.lignes)]).nom >= 0);
+        imp = { fichier: f.name, feuilles, modifier: false };
+        choisirFeuille(Math.max(0, n)); ecranImport();
+      } catch (e) { console.warn(e); dire(e.lisible ? e.message : "Impossible de lire ce fichier. Enregistrez-le de nouveau au format .xlsx ou CSV.", true); }
+    };
+    i.click();
+  };
+  const choisirFeuille = (n) => {
+    imp.n = n; imp.lignes = imp.feuilles[n].lignes; imp.titres = Importation.ligneTitres(imp.lignes);
+    imp.entete = Array.from(imp.lignes[imp.titres], (x) => String(x ?? '').trim());
+    imp.col = Importation.colonnes(imp.entete);
+  };
+  const ecranImport = () => {
+    const c = imp.col, titreCol = (i) => imp.entete[i] || 'Colonne ' + (i + 1), ouvert = $('#colonnes')?.open || c.nom < 0 || c.prix < 0;
+    const pret = c.nom >= 0, r = imp.r = pret ? Importation.preparer(imp.lignes, imp.titres + 1, c, D.produits, imp.modifier) : null;
+    const pl = (n, mot) => n + ' ' + L.pluriel(mot, n), n = r ? r.ajouts.length + r.modifs.length : 0;
+    const liste = r ? [...r.ajouts.map((p) => [p, 'nouveau']), ...r.modifs.map((p) => [p, 'modifié'])] : [];
+    ouvrir('Vérifier avant d\'importer', `<p class="aide">Fichier : ${esc(imp.fichier)}</p>
+      ${imp.feuilles.length > 1 ? `<label>Feuille<select data-imp="feuille">${imp.feuilles.map((f, i) => `<option value="${i}"${i === imp.n ? ' selected' : ''}>${esc(f.nom)}</option>`).join('')}</select></label>` : ''}
+      <details id="colonnes"${ouvert ? ' open' : ''}><summary>Colonnes reconnues : ${Object.values(c).filter((x) => x >= 0).length} sur ${Importation.CHAMPS.length}</summary><p class="aide">Corrigez si une colonne est mal choisie.</p><div class="deux">
+        ${Importation.CHAMPS.map((x) => `<label>${esc(x.titre)}${x.cle === 'nom' || x.cle === 'prix' ? ' (obligatoire)' : ''}<select data-imp="${x.cle}"><option value="-1">Aucune</option>${imp.entete.map((_, i) => `<option value="${i}"${i === c[x.cle] ? ' selected' : ''}>${esc(titreCol(i))}</option>`).join('')}</select></label>`).join('')}</div></details>
+      ${!pret ? '<p class="alerte">Choisissez la colonne qui contient le nom des produits.</p>' : `
+      ${r.laisses.length || r.modifs.length || imp.modifier ? `<label>Produits déjà enregistrés<select data-imp="modifier"><option value="">Ne pas les modifier</option><option value="1"${imp.modifier ? ' selected' : ''}>Mettre à jour leurs prix et informations</option></select></label><p class="aide">Leur quantité en stock ne change jamais avec un import. Pour une livraison, utilisez « Entrée de stock ».</p>` : ''}
+      <ul class="resume"><li><strong>${r.ajouts.length}</strong> à ajouter</li>${r.modifs.length ? `<li><strong>${r.modifs.length}</strong> à mettre à jour</li>` : ''}${r.laisses.length ? `<li><strong>${r.laisses.length}</strong> déjà là, non ${L.pluriel('modifié', r.laisses.length)}</li>` : ''}${r.refus.length ? `<li class="alerte"><strong>${r.refus.length}</strong> à corriger</li>` : ''}</ul>
+      ${r.sansCout ? `<p class="alerte">${pl(r.sansCout, 'produit')} sans prix d'achat : le bénéfice affiché sera faux tant que ce prix manque.</p>` : ''}
+      ${r.sansUnite ? `<p class="aide">${pl(r.sansUnite, 'produit')} sans unité : « pièce » sera utilisé.</p>` : ''}
+      ${r.refus.length ? `<h3>Lignes qui ne seront pas importées</h3><ul class="histo">${r.refus.slice(0, 50).map((x) => `<li><span>${esc(x.nom)}<small>Ligne ${x.no} : ${esc(x.raison)}</small></span></li>`).join('')}</ul>${r.refus.length > 50 ? `<p class="aide">Et ${r.refus.length - 50} autres.</p>` : ''}` : ''}
+      ${n ? `<h3>Aperçu</h3><ul class="histo">${liste.slice(0, 50).map(([p, t]) => `<li><span>${esc(p.nom)}<small>${t === 'nouveau' ? 'Stock : ' + L.qteUnite(p.stock, esc(p.unites[0].nom)) : 'Mise à jour'}${p.unites[1] ? `, ${esc(p.unites.at(-1).nom)} de ${L.qteUnite(p.unites.at(-1).facteur, esc(p.unites[0].nom))}` : ''}</small></span><strong>${L.argent(p.unites[0].prix)}</strong></li>`).join('')}</ul>${n > 50 ? `<p class="aide">Et ${n - 50} autres.</p>` : ''}
+        <button class="principal large" data-a="valider-import">Importer ${pl(n, 'produit')}</button>` : '<p class="alerte">Aucun produit à importer.</p>'}`}
+      <button class="lien" data-a="choisir-import">Choisir un autre fichier</button>`);
+  };
+  const validerImport = async () => {
+    const { ajouts, modifs } = imp.r, n = ajouts.length + modifs.length;
+    if (!(await enregistrer({ produits: [...ajouts, ...modifs], mouvements: ajouts.filter((p) => p.stock).map((p) => mouvement(p, p.stock, 'Stock de départ', 'Import Excel')) }))) return;
+    const m = new Set(modifs.map((p) => p.id)); E.panier = E.panier.filter((l) => !m.has(l.produitId));
+    imp = null; fermer(); E.vue = 'stock'; E.cherche = E.categorie = E.filtre = ''; rendre(); scrollTo(0, 0);
+    dire(n + (n > 1 ? ' produits importés' : ' produit importé'));
+  };
+  const modele = async () => {
+    const nom = 'modele-produits.xlsx';
+    // Page ouverte par double-clic : la lecture directe est bloquée, le lien simple fonctionne.
+    if (!location.protocol.startsWith('http')) { const a = document.createElement('a'); a.href = nom; a.download = nom; a.click(); return; }
+    try { const r = await fetch(nom); if (!r.ok) throw new Error(r.status); await telecharger(nom, await r.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+    catch (e) { console.warn(e); dire('Le modèle ne peut pas être téléchargé. Vérifiez la connexion et réessayez.', true); }
   };
 
   /* ---------- Clients ---------- */
@@ -457,7 +519,7 @@
   };
 
   /* ---------- Actions ---------- */
-  const RESERVE = new Set(['produit', 'entree', 'sortie', 'archiver', 'inventaire', 'annuler-vente', 'reglages', 'sauvegarder', 'restaurer', 'excel', 'effacer', 'exemple', 'retirer-code']);
+  const RESERVE = new Set(['produit', 'entree', 'sortie', 'archiver', 'inventaire', 'annuler-vente', 'reglages', 'sauvegarder', 'restaurer', 'excel', 'effacer', 'exemple', 'retirer-code', 'importer', 'choisir-import', 'valider-import', 'modele']);
   const A = {
     vue: (b) => { E.vue = b.dataset.v; E.cherche = ''; E.categorie = ''; E.filtre = ''; E.panierOuvert = false; rendre(); scrollTo(0, 0); },
     fermer, ajouter: (b) => ajouter(b.dataset.id),
@@ -477,6 +539,7 @@
       if (!p.archive && !(await demander('Retirer ' + p.nom + ' ?', "Il ne sera plus proposé à la vente. Son historique est gardé et vous pourrez le remettre en vente.", 'Retirer', true))) return;
       if (await enregistrer({ produits: [{ ...p, archive: !p.archive }] })) { E.panier = E.panier.filter((l) => l.produitId !== p.id); if (p.archive) E.filtre = ''; fermer(); rendre(); dire(p.archive ? 'Produit remis en vente' : 'Produit retiré'); }
     },
+    importer: formImport, 'choisir-import': choisirImport, 'valider-import': validerImport, modele,
     inventaire, client: (b) => formClient(b.dataset.id), 'fiche-client': (b) => ficheClient(b.dataset.id), payer: (b) => formPaiement(b.dataset.id),
     relance: (b) => { const c = client(b.dataset.id); whatsapp(c.tel, `Bonjour ${c.nom}, votre compte chez ${reglages().nom || 'nous'} présente un reste à payer de ${L.argent(solde(c.id)).replace(/\u00a0/g, ' ')}. Merci de passer à la boutique quand vous pourrez.`); },
     periode: (b) => { E.periode = b.dataset.v; rendre(); },
@@ -517,6 +580,11 @@
     if (t.id === 'categorie') { E.categorie = t.value; listes(); }
     else if (t.id === 'filtre') { E.filtre = t.value; listes(); }
     else if (t.id === 'fichier') { const f = t.files[0]; t.value = ''; if (f) restaurer(f); }
+    else if (t.dataset.imp) {
+      const k = t.dataset.imp;
+      if (k === 'feuille') choisirFeuille(Number(t.value)); else if (k === 'modifier') imp.modifier = !!t.value; else imp.col[k] = Number(t.value);
+      const y = $('#fenetre').scrollTop; ecranImport(); $('#fenetre').scrollTop = y;
+    }
     else if (t.dataset.l) {
       const l = E.panier[t.dataset.i], n = L.nombre(t.value);
       if (t.dataset.l === 'unite') poserUnite(l, produit(l.produitId).unites.find((u) => u.id === t.value));
