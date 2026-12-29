@@ -38,7 +38,16 @@
 
   // Coût moyen pondéré après une livraison.
   L.coutMoyen = (stock, cout, qte, coutAchat) =>
-    stock <= 0 ? coutAchat : (stock * cout + qte * coutAchat) / (stock + qte);
+    stock <= 0 || !(cout > 0) ? coutAchat : (stock * cout + qte * coutAchat) / (stock + qte);
+
+  // Prix payé au dernier achat, par unité de base. Les produits créés avant cette fonction n'ont que le coût moyen.
+  L.dernierCout = (p) => (Number.isFinite(p.dernierCout) ? p.dernierCout : p.cout);
+  // Nouveau prix de vente qui garde la même marge en pourcentage, arrondi au-dessus (5 F, ou 50 F à partir de 500 F).
+  L.prixConseille = (prix, ancienCout, nouveauCout) => {
+    if (!(prix > 0) || !(ancienCout > 0) || !(nouveauCout > 0)) return prix;
+    const brut = L.arrondiQte((prix * nouveauCout) / ancienCout), pas = brut < 500 ? 5 : 50;
+    return Math.ceil(brut / pas) * pas;
+  };
 
   L.prixUnite = (u, tarif) => (tarif === 'gros' && u.gros > 0 ? u.gros : u.prix);
   L.totalLigne = (l) => Math.round(l.qte * l.prix);

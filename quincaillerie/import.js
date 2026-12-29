@@ -94,14 +94,14 @@
         const b = ancien.unites[0];
         const unites = [{ ...b, prix: v.prix ? Math.round(v.prix) : b.prix, gros: v.gros === null ? b.gros : Math.round(v.gros) }, ...ancien.unites.slice(1).filter((u) => !u2 || u.id !== u2.id), ...(u2 ? [u2] : [])];
         // Une case vide garde l'ancienne valeur. Le stock n'est jamais modifié par un import.
-        r.modifs.push({ ...ancien, nom, ref: ref || ancien.ref, categorie: texte('categorie') || ancien.categorie, marque: texte('marque') || ancien.marque, cout: v.cout === null ? ancien.cout : v.cout, seuil: v.seuil === null ? ancien.seuil : L.arrondiQte(v.seuil), unites });
+        r.modifs.push({ ...ancien, nom, ref: ref || ancien.ref, categorie: texte('categorie') || ancien.categorie, marque: texte('marque') || ancien.marque, cout: v.cout === null ? ancien.cout : v.cout, dernierCout: v.cout === null ? L.dernierCout(ancien) : v.cout, seuil: v.seuil === null ? ancien.seuil : L.arrondiQte(v.seuil), unites });
       } else {
         if (!(v.prix > 0)) { refuser('le prix de détail manque'); continue; }
         if (u2Fausse) { refuser("l'autre unité doit avoir un nom différent, une contenance et un prix"); continue; }
         if (!v.cout) r.sansCout++;
         if (!unite) r.sansUnite++;
         r.ajouts.push({
-          id: L.id(), nom, ref, categorie: texte('categorie'), marque: texte('marque'), cout: v.cout || 0, seuil: L.arrondiQte(v.seuil || 0), stock: L.arrondiQte(v.stock || 0), archive: false,
+          id: L.id(), nom, ref, categorie: texte('categorie'), marque: texte('marque'), cout: v.cout || 0, dernierCout: v.cout || 0, seuil: L.arrondiQte(v.seuil || 0), stock: L.arrondiQte(v.stock || 0), archive: false,
           unites: [{ id: L.id(), nom: unite || 'pièce', facteur: 1, prix: Math.round(v.prix), gros: Math.round(v.gros || 0) }, ...(u2 ? [u2] : [])],
         });
       }

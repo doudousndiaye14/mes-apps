@@ -299,13 +299,20 @@
       <span class="jauge">${ruban(p)}<small>${p.seuil > 0 ? 'Seuil ' + L.qte(p.seuil) : ''}</small></span>
       <span class="prix ${L.etat(p)}">${p.stock === 0 ? 'Rupture' : L.qteUnite(p.stock, esc(p.unites[0].nom))}<small>${esc(L.detailStock(p))}</small></span></button></li>`).join('')}</ul>`;
   };
+  const pourcent = (avant, apres) => { const x = ((apres - avant) / avant) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + '\u00a0%'; };
+  // ms : mouvements du produit, du plus récent au plus ancien.
+  const historiqueAchats = (p, ms) => {
+    const as = ms.filter((m) => Number.isFinite(m.achat));
+    if (!as.length) return '';
+    return `<h3>Prix d'achat à chaque livraison</h3><ul class="histo">${as.slice(0, 12).map((m) => `<li><span>${new Date(m.ts).toLocaleDateString('fr-FR')}<small>${L.qteUnite(m.qte, esc(p.unites[0].nom))}${m.note ? ', ' + esc(m.note) : ''}</small></span><strong>${L.argent(m.achat)}${m.achatAvant > 0 && Math.abs(m.achat - m.achatAvant) >= 0.5 ? `<small class="${m.achat > m.achatAvant ? 'moins' : 'plus'}">${pourcent(m.achatAvant, m.achat)}</small>` : ''}</strong></li>`).join('')}</ul>`;
+  };
   const fiche = (id) => {
     const p = produit(id), ms = D.mouvements.filter((m) => m.produitId === id).sort((a, b) => b.ts - a.ts);
     ouvrir(p.nom, `<div class="fiche-stock ${L.etat(p)}"><strong>${L.qteUnite(p.stock, esc(p.unites[0].nom))}</strong><span>${esc(L.detailStock(p))}</span>${ruban(p)}<small>${p.seuil > 0 ? 'Alerte à partir de ' + L.qteUnite(p.seuil, esc(p.unites[0].nom)) : "Pas de seuil d'alerte"}</small></div>
       ${E.vendeur ? '' : `<div class="boutons">${p.archive ? `<button class="principal" data-a="archiver" data-id="${id}">Remettre en vente</button>` : `<button class="principal" data-a="entree" data-id="${id}">Entrée de stock</button><button class="secondaire" data-a="sortie" data-id="${id}">Casse ou perte</button><button class="secondaire" data-a="produit" data-id="${id}">Modifier</button>`}</div>`}
       <table class="tab"><tr><th>Unité</th><th>Détail</th><th>Gros</th></tr>${p.unites.map((u) => `<tr><td>${esc(u.nom)}${u.facteur !== 1 ? `<br><small>${L.qteUnite(u.facteur, esc(p.unites[0].nom))}</small>` : ''}</td><td>${L.argent(u.prix)}</td><td>${u.gros ? L.argent(u.gros) : 'Non fixé'}</td></tr>`).join('')}</table>
-      ${E.vendeur ? '' : `<p>Prix d'achat moyen : <strong>${L.argent(p.cout)}</strong> par ${esc(p.unites[0].nom)}</p>`}
-      <h3>Mouvements</h3>${ms.length ? `<ul class="histo">${ms.slice(0, 60).map((m) => `<li><span>${esc(m.type)}<small>${dateCourte(m.ts)}${m.note ? ', ' + esc(m.note) : ''}</small></span><strong class="${m.qte < 0 ? 'moins' : 'plus'}">${m.qte > 0 ? '+' : '−'}${L.qteUnite(Math.abs(m.qte), esc(p.unites[0].nom))}</strong></li>`).join('')}</ul>${ms.length > 60 ? '<p><small>Les 60 derniers mouvements sont affichés.</small></p>' : ''}` : '<p>Aucun mouvement.</p>'}
+      ${E.vendeur ? '' : `<p>Dernier prix d'achat : <strong>${L.argent(L.dernierCout(p))}</strong> par ${esc(p.unites[0].nom)}${Math.abs(L.dernierCout(p) - p.cout) >= 1 ? `<br><small>Coût moyen du stock : ${L.argent(p.cout)}. Il sert à calculer le bénéfice.</small>` : ''}</p>${historiqueAchats(p, ms)}`}
+      <h3>Mouvements</h3>${ms.length ? `<ul class="histo">${ms.slice(0, 60).map((m) => `<li><span>${esc(m.type)}<small>${dateCourte(m.ts)}${m.note ? ', ' + esc(m.note) : ''}${m.prixVente && !E.vendeur ? `<br>Prix de vente : ${L.argent(m.prixVente[0])}, puis ${L.argent(m.prixVente[1])}` : ''}</small></span><strong class="${m.qte < 0 ? 'moins' : 'plus'}">${m.qte > 0 ? '+' : '−'}${L.qteUnite(Math.abs(m.qte), esc(p.unites[0].nom))}</strong></li>`).join('')}</ul>${ms.length > 60 ? '<p><small>Les 60 derniers mouvements sont affichés.</small></p>' : ''}` : '<p>Aucun mouvement.</p>'}
       ${E.vendeur || p.archive ? '' : `<button class="lien rouge" data-a="archiver" data-id="${id}">Retirer ce produit de la vente</button>`}`);
   };
   const ligneUnite = (u = {}) => `<div class="unite" data-id="${esc(u.id || '')}"><label>Unité<input data-u="nom" value="${esc(u.nom || '')}" placeholder="carton"></label><label>Contient<input data-u="facteur" inputmode="decimal" value="${u.facteur ? L.qte(u.facteur) : ''}" placeholder="25"></label>
@@ -341,7 +348,7 @@
     }
     if (new Set(unites.map((u) => L.normal(u.nom))).size !== unites.length) return dire('Deux unités portent le même nom.', true);
     if (ancien && L.normal(ancien.unites[0].nom) !== L.normal(unites[0].nom) && !(await demander("Changer l'unité ?", `Le stock restera à ${L.qte(ancien.stock)}, mais compté en ${unites[0].nom} au lieu de ${ancien.unites[0].nom}. À faire seulement pour corriger un nom.`, "Changer l'unité"))) return;
-    const p = { id: ancien?.id || L.id(), archive: false, ...(ancien || {}), nom: v.nom.trim(), ref: v.ref.trim(), categorie: v.categorie.trim(), marque: v.marque.trim(), cout, seuil: L.arrondiQte(seuil), stock: L.arrondiQte(stock), unites };
+    const p = { id: ancien?.id || L.id(), archive: false, ...(ancien || {}), nom: v.nom.trim(), ref: v.ref.trim(), categorie: v.categorie.trim(), marque: v.marque.trim(), cout, dernierCout: ancien && Math.abs(ancien.cout - cout) < 0.01 ? L.dernierCout(ancien) : cout, seuil: L.arrondiQte(seuil), stock: L.arrondiQte(stock), unites };
     if (!(await enregistrer({ produits: [p], mouvements: !ancien && p.stock ? [mouvement(p, p.stock, 'Stock de départ')] : [] }))) return;
     // Une ligne du panier garde l'ancien prix ou l'ancienne unité : on la retire.
     E.panier = E.panier.filter((l) => l.produitId !== p.id);
@@ -351,22 +358,58 @@
     const p = produit(id), entree = sens === 'entree';
     ouvrir(entree ? 'Entrée de stock' : 'Casse ou perte', `<form data-f="${sens}" data-id="${id}"><p><strong>${esc(p.nom)}</strong><br>En stock : ${L.qteUnite(p.stock, esc(p.unites[0].nom))}</p>
       <div class="deux"><label>Quantité<input name="qte" required inputmode="decimal" autocomplete="off"></label><label>Unité<select name="unite">${p.unites.map((u) => option(u.id, u.nom, '')).join('')}</select></label></div>
-      ${entree ? `<label>Prix d'achat de cette unité (F)<input name="cout" inputmode="numeric" autocomplete="off" placeholder="Laisser vide si inchangé"></label><label>Fournisseur<input name="note"></label>` : `<label>Raison<select name="type">${['Casse', 'Perte ou vol', 'Retour au fournisseur', 'Usage de la boutique'].map((x) => option(x, x, '')).join('')}</select></label><label>Note<input name="note"></label>`}
+      ${entree ? `<label><span id="titre-cout"></span><input name="cout" inputmode="numeric" autocomplete="off"></label><div id="hausse" class="hausse" aria-live="polite"></div>
+        <details id="prix-vente"><summary>Changer les prix de vente</summary><div class="deux">${p.unites.map((u) => `<label>Détail, par ${esc(u.nom)} (F)<input data-prix="prix" data-u="${u.id}" inputmode="numeric" autocomplete="off" value="${u.prix}"></label><label>Gros, par ${esc(u.nom)} (F)<input data-prix="gros" data-u="${u.id}" inputmode="numeric" autocomplete="off" value="${u.gros || ''}" placeholder="Non fixé"></label>`).join('')}</div></details>
+        <label>Fournisseur<input name="note"></label>` : `<label>Raison<select name="type">${['Casse', 'Perte ou vol', 'Retour au fournisseur', 'Usage de la boutique'].map((x) => option(x, x, '')).join('')}</select></label><label>Note<input name="note"></label>`}
       <button class="principal large">${entree ? 'Ajouter au stock' : 'Retirer du stock'}</button></form>`);
+    if (entree) calculEntree();
+  };
+  const calculEntree = () => {
+    const f = $('form[data-f=entree]'), p = produit(f.dataset.id), u = p.unites.find((x) => x.id === f.unite.value), base = p.unites[0];
+    const avant = L.dernierCout(p) * u.facteur, q = L.nombre(f.qte.value), saisi = f.cout.value.trim(), achat = saisi ? L.nombre(saisi) : avant;
+    $('#titre-cout').textContent = `Prix d'achat par ${u.nom} (F)`;
+    f.cout.placeholder = avant > 0 ? `${L.argent(avant)} au dernier achat` : 'Prix payé au fournisseur';
+    const z = $('#hausse');
+    if (!(achat > 0) || !saisi) { z.innerHTML = ''; return; }
+    const change = avant > 0 && Math.abs(achat - avant) >= 0.5;
+    if (change && !f.dataset.vu) { f.dataset.vu = '1'; $('#prix-vente').open = true; }
+    const vente = L.nombre($(`[data-prix=prix][data-u="${u.id}"]`, f).value), gain = vente - achat;
+    const conseil = change ? L.prixConseille(u.prix, avant, achat) : u.prix;
+    const moyen = L.coutMoyen(p.stock, p.cout, q > 0 ? q * u.facteur : 0, achat / u.facteur);
+    z.innerHTML = `${change ? `<p><strong>${achat > avant ? 'Le prix a augmenté' : 'Le prix a baissé'} : ${pourcent(avant, achat)}</strong><br>${L.argent(avant)} avant, ${L.argent(achat)} maintenant.</p>` : ''}
+      ${vente > 0 ? (gain > 0 ? `<p>En vendant à ${L.argent(vente)}, vous gagnez ${L.argent(gain)} par ${esc(u.nom)}${change && vente === u.prix ? `, contre ${L.argent(u.prix - avant)} avant` : ''}.</p>` : `<p class="alerte">En vendant à ${L.argent(vente)}, vous ${gain < 0 ? `perdez ${L.argent(-gain)} par ${esc(u.nom)}` : 'ne gagnez rien'}.</p>`) : ''}
+      ${change && conseil !== vente ? `<button type="button" class="secondaire" data-a="prix-conseille">Garder la même marge : vendre à ${L.argent(conseil)}</button>` : ''}
+      ${q > 0 && p.stock > 0 && change ? `<p class="aide">Il reste ${L.qteUnite(p.stock, esc(base.nom))} de l'ancien achat. Coût moyen du stock : ${L.argent(moyen)} par ${esc(base.nom)}.</p>` : ''}`;
+  };
+  // Applique la même hausse ou baisse à toutes les unités et aux deux tarifs.
+  const prixConseille = () => {
+    const f = $('form[data-f=entree]'), p = produit(f.dataset.id), u = p.unites.find((x) => x.id === f.unite.value), avant = L.dernierCout(p), apres = L.nombre(f.cout.value) / u.facteur;
+    for (const i of $$('[data-prix]', f)) { const x = p.unites.find((y) => y.id === i.dataset.u)[i.dataset.prix]; i.value = x > 0 ? L.prixConseille(x, avant, apres) : ''; }
+    $('#prix-vente').open = true; calculEntree();
   };
   const sauverMouvement = async (f, entree) => {
     const v = Object.fromEntries(new FormData(f)), p = produit(f.dataset.id), u = p.unites.find((x) => x.id === v.unite), q = L.nombre(v.qte);
     if (!(q > 0)) return dire('Indiquez une quantité supérieure à 0.', true);
     const qb = L.arrondiQte(q * u.facteur), n = { ...p };
+    let infos = {};
     if (entree) {
-      const achat = v.cout.trim() ? L.nombre(v.cout) : p.cout * u.facteur;
+      const avant = L.dernierCout(p), achat = v.cout.trim() ? L.nombre(v.cout) / u.facteur : avant;
       if (!(achat >= 0)) return dire("Vérifiez le prix d'achat.", true);
-      n.cout = L.coutMoyen(p.stock, p.cout, qb, achat / u.facteur); n.stock = L.arrondiQte(p.stock + qb);
+      const lire = (k, x) => { const t = $(`[data-prix=${k}][data-u="${x.id}"]`, f).value.trim(); return t ? Math.round(L.nombre(t)) : 0; };
+      n.unites = p.unites.map((x) => ({ ...x, prix: lire('prix', x), gros: lire('gros', x) }));
+      if (n.unites.some((x) => !(x.prix > 0) || !(x.gros >= 0))) return dire('Vérifiez les prix de vente.', true);
+      const perte = n.unites.find((x) => x.prix < achat * x.facteur);
+      if (perte && !(await demander('Vendre à perte ?', `${perte.nom} : acheté ${L.argent(achat * perte.facteur)}, vendu ${L.argent(perte.prix)}. Vous perdrez de l'argent à chaque vente.`, 'Garder ce prix'))) return;
+      n.cout = L.coutMoyen(p.stock, p.cout, qb, achat); n.dernierCout = achat; n.stock = L.arrondiQte(p.stock + qb);
+      infos = { achat, achatAvant: avant, ...(n.unites[0].prix !== p.unites[0].prix ? { prixVente: [p.unites[0].prix, n.unites[0].prix] } : {}) };
     } else {
       if (qb > p.stock) return dire(`Il ne reste que ${L.qteUnite(p.stock, p.unites[0].nom)}.`, true);
       n.stock = L.arrondiQte(p.stock - qb);
     }
-    if (await enregistrer({ produits: [n], mouvements: [mouvement(p, entree ? qb : -qb, entree ? 'Entrée' : v.type, v.note.trim())] })) { rendre(); fiche(p.id); dire('Stock mis à jour'); }
+    if (await enregistrer({ produits: [n], mouvements: [{ ...mouvement(p, entree ? qb : -qb, entree ? 'Entrée' : v.type, v.note.trim()), ...infos }] })) {
+      // Un panier en cours reprend les nouveaux prix, sauf ceux que le vendeur a négociés.
+      if (entree) for (const l of E.panier.filter((x) => x.produitId === p.id)) { const a = p.unites.find((x) => x.id === l.uniteId), b = n.unites.find((x) => x.id === l.uniteId); if (l.prix === L.prixUnite(a, E.tarif)) l.prix = L.prixUnite(b, E.tarif); }
+      rendre(); fiche(p.id); dire('Stock mis à jour'); }
   };
   const inventaire = () => {
     const ps = filtrer();
@@ -564,7 +607,7 @@
   };
 
   /* ---------- Actions ---------- */
-  const RESERVE = new Set(['produit', 'entree', 'sortie', 'archiver', 'inventaire', 'annuler-vente', 'reglages', 'sauvegarder', 'restaurer', 'excel', 'effacer', 'exemple', 'retirer-code', 'importer', 'choisir-import', 'valider-import', 'modele']);
+  const RESERVE = new Set(['produit', 'entree', 'sortie', 'archiver', 'inventaire', 'annuler-vente', 'reglages', 'sauvegarder', 'restaurer', 'excel', 'effacer', 'exemple', 'retirer-code', 'importer', 'choisir-import', 'valider-import', 'modele', 'prix-conseille']);
   const A = {
     vue: (b) => { E.vue = b.dataset.v; E.cherche = ''; E.categorie = ''; E.filtre = ''; E.panierOuvert = false; rendre(); scrollTo(0, 0); },
     fermer, ajouter: (b) => ajouter(b.dataset.id),
@@ -585,7 +628,7 @@
       if (!p.archive && !(await demander('Retirer ' + p.nom + ' ?', "Il ne sera plus proposé à la vente. Son historique est gardé et vous pourrez le remettre en vente.", 'Retirer', true))) return;
       if (await enregistrer({ produits: [{ ...p, archive: !p.archive }] })) { E.panier = E.panier.filter((l) => l.produitId !== p.id); if (p.archive) E.filtre = ''; fermer(); rendre(); dire(p.archive ? 'Produit remis en vente' : 'Produit retiré'); }
     },
-    importer: formImport, 'choisir-import': choisirImport, 'valider-import': validerImport, modele,
+    'prix-conseille': prixConseille, importer: formImport, 'choisir-import': choisirImport, 'valider-import': validerImport, modele,
     inventaire, client: (b) => formClient(b.dataset.id), 'fiche-client': (b) => ficheClient(b.dataset.id), payer: (b) => formPaiement(b.dataset.id),
     relance: (b) => { const c = client(b.dataset.id); whatsapp(c.tel, `Bonjour ${c.nom}, votre compte chez ${reglages().nom || 'nous'} présente un reste à payer de ${L.argent(solde(c.id)).replace(/\u00a0/g, ' ')}. Merci de passer à la boutique quand vous pourrez.`); },
     periode: (b) => { E.periode = b.dataset.v; rendre(); },
@@ -620,6 +663,7 @@
     if (t.id === 'recherche') { E.cherche = t.value; const l = $('#liste'); l.innerHTML = { vendre: listeVendre, stock: listeStock, clients: listeClients, ventes: listeVentes }[E.vue](); marquer(); }
     else if (t.dataset.p) ecartInventaire(t);
     else if (t.closest('form[data-f=vente]')) calculVente(e);
+    else if (t.closest('form[data-f=entree]')) calculEntree();
   });
   // Toucher un montant le sélectionne : on tape le nouveau sans effacer l'ancien.
   document.addEventListener('focusin', (e) => { const t = e.target; if (t.matches('form[data-f=vente] :is([name=recu], [name=remise])')) setTimeout(() => { if (document.activeElement === t) t.setSelectionRange(0, t.value.length); }, 0); });

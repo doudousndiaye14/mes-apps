@@ -14,6 +14,10 @@ Double-cliquez sur `index.html`, puis choisissez « Charger l'exemple ».
 
 Sur iPhone : ouvrez l'adresse dans Safari, puis Partager, puis « Sur l'écran d'accueil ». Installez l'application **avant** de saisir des données : l'application installée et Safari ne partagent pas leurs données.
 
+## Quand le prix d'achat change
+
+Dans la fiche du produit, « Entrée de stock » demande le prix payé. L'application compare avec le dernier achat, propose un prix de vente qui garde la même marge et enregistre l'historique. Le bénéfice est calculé avec le coût moyen du stock ; les anciennes ventes ne changent pas.
+
 ## Importer des produits depuis Excel
 
 Stock, puis « Importer Excel ». Formats acceptés : `.xlsx` et CSV. Le nom et le prix de détail sont obligatoires. Un modèle à remplir se télécharge depuis cet écran (`modele-produits.xlsx`). L'import ne change jamais le stock d'un produit déjà enregistré.

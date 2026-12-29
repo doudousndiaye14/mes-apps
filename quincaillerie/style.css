@@ -147,3 +147,6 @@ dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 
 .billets button { min-height: 46px; padding: 4px 6px; border: 1px solid #84959E; border-radius: 4px; background: var(--blanc); font-weight: 600; white-space: nowrap; } .billets [aria-pressed=true] { background: var(--bleu-clair); border: 2px solid var(--bleu); color: var(--bleu); }
 .reduction { margin-bottom: 0; }
 .numero { white-space: nowrap; }
+
+.hausse:not(:empty) { border-left: 5px solid var(--ruban); background: var(--tole); padding: 12px 14px; margin-bottom: 14px; } .hausse p:last-child { margin: 0; } .hausse button { width: 100%; margin-bottom: 10px; } .hausse button:last-child { margin: 0; }
+.histo strong small { display: block; text-align: right; } .histo strong small.moins { color: var(--rouille); } .histo strong small.plus { color: var(--vert); }

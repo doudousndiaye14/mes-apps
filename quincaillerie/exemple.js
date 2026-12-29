@@ -2,7 +2,7 @@
 function donneesExemple(maintenant) {
   const J = 86400000, u = (nom, facteur, prix, gros) => ({ id: L.id(), nom, facteur, prix, gros });
   const P = (nom, ref, categorie, marque, cout, seuil, stock, unites) =>
-    ({ id: L.id(), nom, ref, categorie, marque, cout, seuil, stock, unites, archive: false });
+    ({ id: L.id(), nom, ref, categorie, marque, cout, dernierCout: cout, seuil, stock, unites, archive: false });
   const produits = [
     P('Ciment 32,5', 'CIM-325', 'Maçonnerie', '', 3400, 40, 126, [u('sac', 1, 3800, 3650), u('tonne', 20, 74000, 72000)]),
     P('Fer à béton 8 mm', 'FER-08', 'Maçonnerie', '', 2100, 30, 84, [u('barre', 1, 2500, 2350), u('paquet', 10, 24000, 23000)]),
